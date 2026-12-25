@@ -22,6 +22,11 @@ describe("App — lesson page smoke test", () => {
     expect(screen.getByText(/Начать урок «В кафе»/)).toBeTruthy();
     expect(screen.getByText(/Оглавление/)).toBeTruthy();
     expect(screen.getByText(/Что умеет плеер/)).toBeTruthy();
+    // student-facing page: no site header/nav, no teacher mode, no demo footer note
+    expect(screen.queryByText(/Режим преподавателя/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Курсы" })).toBeNull();
+    expect(screen.queryByText(/Вы преподаватель/)).toBeNull();
+    expect(screen.queryByText(/Демо-видео: иллюстрации/)).toBeNull();
     // dialogue line from the transcript (cue 3, Том) — words are separate spans
     const row = container.querySelector('[data-cue="3"]');
     expect(plain(row?.textContent)).toContain("Мне,");

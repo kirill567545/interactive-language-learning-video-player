@@ -10,10 +10,8 @@ interface Props {
   langs: string[];
   stress: StressMode;
   previous?: AnswerRecord;
-  canSkip: boolean;
   onResult: (correct: boolean) => void;
   onContinue: () => void;
-  onSkip: () => void;
   onRewatch: () => void;
   onLink: (a: LinkAction) => void;
   onSpeak: (t: string) => void;
@@ -136,11 +134,6 @@ export function QuestionOverlay(p: Props) {
               Вопрос {p.index}/{p.total}
             </div>
             <div className="text-xs font-semibold text-slate-400">· {fmt(q.time)} · видео на паузе ⏸</div>
-            {p.canSkip && checked === null && (
-              <button onClick={p.onSkip} className="ml-auto rounded-lg px-2 py-1 text-xs font-bold text-slate-400 hover:bg-slate-100 hover:text-slate-700">
-                Закрыть ✕
-              </button>
-            )}
           </div>
 
           <div className="thin-scroll flex-1 overflow-y-auto px-5 py-4">

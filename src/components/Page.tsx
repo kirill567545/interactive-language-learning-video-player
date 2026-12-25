@@ -2,42 +2,6 @@ import type { Track } from '../types';
 import { fmt } from '../lib/text';
 import { PlayIcon } from './Icons';
 
-export function Header({ teacher, setTeacher }: { teacher: boolean; setTeacher: (v: boolean) => void }) {
-  return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[#f6f5f2]/85 backdrop-blur">
-      <div className="mx-auto flex max-w-[1400px] items-center gap-4 px-3 py-3 sm:px-6">
-        <a href="#" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-rose-500 font-display text-lg font-bold text-white shadow-lg shadow-rose-500/30">С</span>
-          <span className="leading-tight">
-            <span className="block font-display text-[17px] font-semibold text-slate-900">Слово</span>
-            <span className="block text-[11px] font-semibold text-slate-500">школа русского языка</span>
-          </span>
-        </a>
-        <nav className="ml-6 hidden items-center gap-1 text-sm font-semibold text-slate-600 md:flex">
-          {['Курсы', 'Видеоуроки', 'Преподаватели', 'Цены'].map((l, i) => (
-            <a key={l} href="#" className={`rounded-xl px-3 py-2 transition ${i === 1 ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'hover:text-slate-900'}`}>
-              {l}
-            </a>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-bold text-slate-700 shadow-sm ring-1 ring-slate-200">
-          <span className="hidden sm:inline">👩‍🏫 Режим преподавателя</span>
-          <span className="sm:hidden">👩‍🏫</span>
-          <button
-            role="switch"
-            aria-checked={teacher}
-            aria-label="Режим преподавателя"
-            onClick={() => setTeacher(!teacher)}
-            className={`relative h-6 w-11 rounded-full transition ${teacher ? 'bg-indigo-600' : 'bg-slate-300'}`}
-          >
-            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${teacher ? 'left-[22px]' : 'left-0.5'}`} />
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 interface LessonHeaderProps {
   watchedPct: number;
   answered: number;
@@ -133,25 +97,11 @@ export function StartOverlay({ onPlay, duration, questions }: { onPlay: () => vo
   );
 }
 
-export function TeacherHint({ onEnable }: { onEnable: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-gradient-to-r from-indigo-600 to-violet-600 p-4 text-white shadow-lg shadow-indigo-600/20">
-      <span className="text-2xl">👩‍🏫</span>
-      <p className="min-w-0 flex-1 text-sm">
-        <b>Вы преподаватель?</b> Включите редактор: размещайте вопросы, подсказки, указатели и кнопки прямо на таймлайне, загружайте своё видео и субтитры с переводом.
-      </p>
-      <button onClick={onEnable} className="rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-indigo-700 shadow transition hover:bg-indigo-50">
-        Открыть редактор
-      </button>
-    </div>
-  );
-}
-
 const FEATURES = [
   { icon: '❓', title: 'Всплывающие вопросы', text: 'Видео встаёт на паузу, пока ученик не ответит. Один или несколько ответов, ввод с русской клавиатурой, сборка фразы.', at: 40, color: 'bg-rose-50 ring-rose-200' },
   { icon: '💡', title: 'Подсказки и указатели', text: 'Карточки слов с ударением и транскрипцией, графические указатели на предметы в кадре, озвучка по клику.', at: 8.2, color: 'bg-amber-50 ring-amber-200' },
-  { icon: '🔗', title: 'Кнопки и ссылки', text: 'Переход к таблице падежей, числам, словарю урока или к нужному моменту видео.', at: 35, color: 'bg-violet-50 ring-violet-200' },
-  { icon: '📑', title: 'Интерактивное оглавление', text: 'Главы на таймлайне и в списке, прогресс по каждой главе, переход в один клик.', at: 56.6, color: 'bg-indigo-50 ring-indigo-200' },
+  { icon: '🔗', title: 'Кнопки и ссылки', text: 'Переход к таблице падежей, числам, словарю урока или к нужному моменту видео.', at: 38.6, color: 'bg-violet-50 ring-violet-200' },
+  { icon: '📑', title: 'Интерактивное оглавление', text: 'Главы на таймлайне и в списке, прогресс по каждой главе, переход в один клик.', at: 35.2, color: 'bg-indigo-50 ring-indigo-200' },
   { icon: '📝', title: 'Автотранскрипт и субтитры', text: 'Синхронная подсветка слов, клик по слову — переход к секунде. Загрузка .srt/.vtt с переводом.', at: 11.2, color: 'bg-emerald-50 ring-emerald-200' },
 ];
 
@@ -198,7 +148,6 @@ export function Footer() {
     <footer className="border-t border-slate-200 bg-white/60">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-3 py-6 text-sm text-slate-500 sm:px-6">
         <span>© Школа русского языка «Слово» · Russian for foreigners · 对外俄语</span>
-        <span>Демо-видео: иллюстрации + записанные голоса персонажей. Загрузите своё видео в режиме преподавателя.</span>
       </div>
     </footer>
   );

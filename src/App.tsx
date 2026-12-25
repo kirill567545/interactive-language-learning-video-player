@@ -2,27 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AnswerRecord,
   ButtonItem,
-  Chapter,
   HintItem,
-  Interaction,
-  InteractionType,
   LessonData,
   LinkAction,
   PointerItem,
   QuestionItem,
   ResourceId,
   Settings,
-  Source,
   SpeakerView,
   Track,
   VocabEntry,
 } from './types';
-import { BUILTIN_TRACKS, DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, DEMO_DURATION, LESSON_META, SCENES, SPEAKERS, makeItem } from './data/lesson';
+import { BUILTIN_TRACKS, DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, DEMO_DURATION, SCENES, SPEAKERS } from './data/lesson';
 import { usePlayer } from './hooks/usePlayer';
 import { alignTrack, findWord, timeWords } from './lib/subtitles';
 import { cueAudioUrl, findCueAudioForText } from './lib/cueAudio';
-import { download, loadJSON, saveJSON } from './lib/storage';
-import { clamp, fmt, stripStress, uid } from './lib/text';
+import { loadJSON, saveJSON } from './lib/storage';
+import { clamp, stripStress } from './lib/text';
 import { DemoScene, sceneTransformAt } from './components/DemoScene';
 import { ButtonLayer, HintLayer, PointerLayer, SubtitleOverlay } from './components/Overlays';
 import { Controls } from './components/Controls';
@@ -32,8 +28,7 @@ import { ResourceModal } from './components/Resources';
 import { Transcript } from './components/Transcript';
 import { ChaptersCard, ProgressCard, VocabCard } from './components/Sidebar';
 import { SubtitleManager } from './components/SubtitleManager';
-import { Editor } from './components/Editor';
-import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHint } from './components/Page';
+import { FeaturesSection, Footer, LessonHeader, StartOverlay } from './components/Page';
 
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
    lesson structure changes (v2: board exercise added at 0:44; v3: removed;
@@ -62,7 +57,7 @@ const sanitizeLesson = (l: LessonData): LessonData => ({
 /** Reconcile a saved lesson with the CURRENT built-in layout: for every built-in
     chapter/interaction whose time differs from the default (e.g. after a retime),
     the default entry wins — a stale copy can never resurrect old timings, however
-    it was stored. Teacher-added items (unknown ids) are kept as-is. */
+    it was stored. Custom items (unknown ids) are kept as-is. */
 const reconcileLesson = (saved: LessonData): LessonData => {
   const pick = <T extends { id: string; time: number }>(savedItems: T[], defItems: T[]): T[] => {
     const byId = new Map(savedItems.map((i) => [i.id, i]));
@@ -95,12 +90,10 @@ const DEFAULT_SETTINGS: Settings = {
 const RU_TIMED_CUES = BUILTIN_TRACKS[0].cues.map(timeWords);
 
 const PALETTE = ['#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#14b8a6'];
-const IDENTITY = { s: 1, x: 0, y: 0 };
-const TYPE_LABEL: Record<InteractionType | 'chapter', string> = { question: 'вопрос', hint: 'подсказка', pointer: 'указатель', button: 'кнопка', chapter: 'глава' };
 
 export default function App() {
   /* ---------------- state ---------------- */
-  const [data, setData] = useState<LessonData>(() => {
+  const [data] = useState<LessonData>(() => {
     const saved = loadJSON<LessonData>(LS.lesson);
     return saved && Array.isArray(saved.chapters) && Array.isArray(saved.interactions) && saved.chapters.length
       ? reconcileLesson(sanitizeLesson(saved))
@@ -119,9 +112,6 @@ export default function App() {
     return Object.fromEntries(Object.entries(a).filter(([id, r]) => r && qTimes.get(id) === r.at));
   });
   const [stars, setStars] = useState<string[]>(() => loadJSON<string[]>(LS.stars) ?? []);
-  const [source, setSource] = useState<Source>({ kind: 'demo' });
-  const [teacher, setTeacher] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeQId, setActiveQId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ resource: ResourceId; highlight?: string } | null>(null);
   const [showResults, setShowResults] = useState(false);
@@ -216,8 +206,8 @@ export default function App() {
   const onEnded = useCallback(() => setShowResults(true), []);
 
   const player = usePlayer({
-    kind: source.kind,
-    sourceKey: source.kind === 'video' ? source.url : 'demo',
+    kind: 'demo',
+    sourceKey: 'demo',
     demoDuration: DEMO_DURATION,
     videoRef,
     getStops,
@@ -237,15 +227,11 @@ export default function App() {
   const seek = useCallback(
     (t: number, opts: { play?: boolean } = {}) => {
       if (activeQRef.current) {
-        if (!teacher) {
-          toast('Сначала ответьте на вопрос ✋');
-          return;
-        }
-        setActiveQId(null);
-        activeQRef.current = null;
+        toast('Сначала ответьте на вопрос ✋');
+        return;
       }
       const cur = timeRef.current;
-      if (settings.noSkip && !teacher) {
+      if (settings.noSkip) {
         const block = questionsRef.current.find((q) => !answersRef.current[q.id] && q.time > cur + 1e-3 && q.time < t - 1e-3);
         if (block) {
           pause();
@@ -265,18 +251,14 @@ export default function App() {
       }
       if (opts.play) play();
     },
-    [teacher, toast, timeRef, settings.noSkip, pause, rawSeek, loopCueId, cues, play],
+    [toast, timeRef, settings.noSkip, pause, rawSeek, loopCueId, cues, play],
   );
   const seekPlay = useCallback((t: number) => seek(t, { play: true }), [seek]);
 
   const togglePlay = useCallback(() => {
     if (activeQRef.current) {
-      if (!teacher) {
-        toast('Ответьте на вопрос, чтобы продолжить ✋');
-        return;
-      }
-      setActiveQId(null);
-      activeQRef.current = null;
+      toast('Ответьте на вопрос, чтобы продолжить ✋');
+      return;
     }
     setShowResults(false);
     setMenu(null);
@@ -284,7 +266,7 @@ export default function App() {
     else {
       play();
     }
-  }, [teacher, toast, playingRef, pause, play]);
+  }, [toast, playingRef, pause, play]);
 
   const cueIndexAt = useCallback(
     (t: number) => {
@@ -341,7 +323,7 @@ export default function App() {
   }, [time, loopCueId, playing, cues, rawSeek]);
   const toggleLoop = useCallback(
     (id: string | null) => {
-      if (id && activeQRef.current && !teacher) {
+      if (id && activeQRef.current) {
         toast('Сначала ответьте на вопрос ✋');
         return;
       }
@@ -350,7 +332,7 @@ export default function App() {
       setLoopCueId(id);
       if (id) toast('🔁 Фраза повторяется. Нажмите 🔁 ещё раз, чтобы выключить');
     },
-    [cues, seek, teacher, toast],
+    [cues, seek, toast],
   );
 
   /* ------------- recorded character voices for the demo lesson -------------
@@ -384,7 +366,7 @@ export default function App() {
 
   useEffect(() => {
     const a = getCueAudio();
-    if (source.kind !== 'demo' || !playing || activeCue < 0) {
+    if (!playing || activeCue < 0) {
       stopCueAudio();
       return;
     }
@@ -425,7 +407,7 @@ export default function App() {
     } catch {
       /* autoplay restrictions / jsdom — subtitles carry on silently */
     }
-  }, [source.kind, playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
+  }, [playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
 
   /* 🔊 buttons: pronounce a word with the character's recorded voice
      (the dialogue segment containing it) instead of browser TTS. */
@@ -622,105 +604,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', h);
   }, []);
 
-  /* ---------------- editor mutations ---------------- */
-  const updateItem = useCallback(
-    (id: string, patch: Record<string, unknown>) =>
-      setData((d) => ({ ...d, interactions: d.interactions.map((i) => (i.id === id ? ({ ...i, ...patch } as Interaction) : i)) })),
-    [],
-  );
-  const updateChapter = useCallback(
-    (id: string, patch: Partial<Chapter>) =>
-      setData((d) => ({ ...d, chapters: d.chapters.map((c) => (c.id === id ? { ...c, ...patch } : c)).sort((a, b) => a.time - b.time) })),
-    [],
-  );
-  const moveItem = useCallback((id: string, x: number, y: number) => updateItem(id, { x, y }), [updateItem]);
-  const addItem = useCallback(
-    (type: InteractionType | 'chapter') => {
-      const t = Math.round(timeRef.current * 10) / 10;
-      pause();
-      if (type === 'chapter') {
-        const c: Chapter = { id: uid('ch'), time: t, title: 'Но́вая глава́', tr: { en: 'New chapter', zh: '新章节' } };
-        setData((d) => ({ ...d, chapters: [...d.chapters, c].sort((a, b) => a.time - b.time) }));
-        setSelectedId(c.id);
-      } else {
-        const item = makeItem(type, t);
-        setData((d) => ({ ...d, interactions: [...d.interactions, item] }));
-        setSelectedId(item.id);
-      }
-      toast(`Добавлено: ${TYPE_LABEL[type]} на ${fmt(t)}`);
-    },
-    [timeRef, pause, toast],
-  );
-  const deleteItem = useCallback((id: string) => {
-    setData((d) => ({
-      chapters: d.chapters.length > 1 ? d.chapters.filter((c) => c.id !== id) : d.chapters,
-      interactions: d.interactions.filter((i) => i.id !== id),
-    }));
-    setSelectedId(null);
-  }, []);
-  const duplicateItem = useCallback(
-    (id: string) => {
-      const it = data.interactions.find((i) => i.id === id);
-      if (!it) return;
-      const copy = { ...(JSON.parse(JSON.stringify(it)) as Interaction), id: uid(it.type), time: Math.min((duration || DEMO_DURATION) - 1, it.time + 1) } as Interaction;
-      setData((d) => ({ ...d, interactions: [...d.interactions, copy] }));
-      setSelectedId(copy.id);
-    },
-    [data.interactions, duration],
-  );
-  const exportJSON = () =>
-    download(
-      'urok-v-kafe.json',
-      JSON.stringify({ format: 'slovo-interactive-video', version: 1, meta: LESSON_META, chapters: data.chapters, interactions: data.interactions, tracks: uploaded }, null, 2),
-      'application/json',
-    );
-  const importJSON = async (f: File) => {
-    try {
-      const obj = JSON.parse(await f.text());
-      if (!Array.isArray(obj.chapters) || !Array.isArray(obj.interactions) || !obj.chapters.length) throw new Error('bad');
-      setData({ chapters: [...(obj.chapters as Chapter[])].sort((a, b) => a.time - b.time), interactions: obj.interactions as Interaction[] });
-      if (Array.isArray(obj.tracks)) setUploaded(obj.tracks as Track[]);
-      setSelectedId(null);
-      toast('Урок импортирован ✓');
-    } catch {
-      toast('Не удалось прочитать JSON урока');
-    }
-  };
-  const resetDemo = () => {
-    setData({ chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS });
-    setSelectedId(null);
-    toast('Демо-урок восстановлен');
-  };
-
-  /* ---------------- video source ---------------- */
-  const blobRef = useRef<string | null>(null);
-  const releaseBlob = () => {
-    if (blobRef.current) {
-      URL.revokeObjectURL(blobRef.current);
-      blobRef.current = null;
-    }
-  };
-  const setVideo = (url: string, name: string) => {
-    releaseBlob();
-    if (url.startsWith('blob:')) blobRef.current = url;
-    stopCueAudio();
-    setActiveQId(null);
-    setShowResults(false);
-    setMaxWatched(0);
-    setLoopCueId(null);
-    setSource({ kind: 'video', url, name });
-    toast(`Видео загружено: ${name}. Переставьте интерактивные элементы на таймлайне.`);
-  };
-  const backToDemo = () => {
-    stopCueAudio();
-    releaseBlob();
-    setActiveQId(null);
-    setShowResults(false);
-    setMaxWatched(0);
-    setLoopCueId(null);
-    setSource({ kind: 'demo' });
-  };
-
   /* ---------------- subtitle tracks ---------------- */
   const toggleTr = useCallback(
     (id: string) =>
@@ -782,8 +665,8 @@ export default function App() {
   };
 
   /* ---------------- derived view data ---------------- */
-  const inWin = (i: { id: string; time: number; duration: number }) => (time >= i.time && time < i.time + i.duration) || (teacher && selectedId === i.id);
-  const kb = source.kind === 'demo' ? sceneTransformAt(SCENES, time) : IDENTITY;
+  const inWin = (i: { id: string; time: number; duration: number }) => time >= i.time && time < i.time + i.duration;
+  const kb = sceneTransformAt(SCENES, time);
   const subTr = activeCue >= 0 ? trCols.map((c) => ({ lang: c.lang, text: c.texts[activeCue] ?? '' })) : [];
   const watchedPct = Math.round(clamp(maxWatched / (duration || 1), 0, 1) * 100);
   const answeredCount = questions.filter((q) => answers[q.id]).length;
@@ -792,13 +675,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <Header
-        teacher={teacher}
-        setTeacher={(v) => {
-          setTeacher(v);
-          if (!v) setSelectedId(null);
-        }}
-      />
       <main className="mx-auto max-w-[1400px] px-3 pb-10 sm:px-6">
         <LessonHeader
           watchedPct={watchedPct}
@@ -830,18 +706,7 @@ export default function App() {
                   isFs ? 'max-h-screen max-w-[calc(100vh*16/9)]' : 'rounded-3xl shadow-2xl shadow-slate-900/25 ring-1 ring-black/10'
                 } ${controlsVisible ? '' : 'cursor-none'}`}
               >
-                {source.kind === 'demo' ? (
-                  <DemoScene scenes={SCENES} time={time} stress={settings.stress} />
-                ) : (
-                  <video
-                    ref={videoRef}
-                    src={source.url}
-                    playsInline
-                    preload="metadata"
-                    className="absolute inset-0 h-full w-full bg-black object-contain"
-                    onError={() => toast('Не удалось загрузить видео. Нужен файл или прямая ссылка на MP4/WebM.')}
-                  />
-                )}
+                <DemoScene scenes={SCENES} time={time} stress={settings.stress} />
                 <div
                   className="absolute inset-0"
                   onClick={() => {
@@ -859,21 +724,11 @@ export default function App() {
                   langs={langs}
                   stress={settings.stress}
                   onSpeak={speakWord}
-                  editable={teacher}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  onMove={moveItem}
-                  frameRef={frameRef}
                 />
                 <ButtonLayer
                   buttons={buttons.filter(inWin)}
                   stress={settings.stress}
                   onAction={runAction}
-                  editable={teacher}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  onMove={moveItem}
-                  frameRef={frameRef}
                 />
                 <HintLayer
                   hints={hints.filter(inWin)}
@@ -881,9 +736,6 @@ export default function App() {
                   langs={langs}
                   stress={settings.stress}
                   onSpeak={speakWord}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  editable={teacher}
                 />
                 <SubtitleOverlay
                   cue={activeCue >= 0 ? cues[activeCue] : null}
@@ -897,17 +749,7 @@ export default function App() {
                   speaker={activeCue >= 0 ? speakerOf(cues[activeCue].speaker) : undefined}
                   onWord={seekPlay}
                 />
-                {teacher && (
-                  <div className="pointer-events-none absolute left-1/2 top-[3.5%] -translate-x-1/2 rounded-full bg-indigo-600/90 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-lg">
-                    ✎ Режим редактора
-                  </div>
-                )}
                 {time < 0.05 && !playing && !activeQ && <StartOverlay onPlay={togglePlay} duration={duration} questions={questions.length} />}
-                {source.kind === 'video' && player.buffering && playing && (
-                  <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                    <span className="h-12 w-12 animate-spin rounded-full border-4 border-white/30 border-t-white" />
-                  </div>
-                )}
                 <Controls
                   visible={controlsVisible}
                   time={time}
@@ -955,10 +797,8 @@ export default function App() {
                   langs={langs}
                   stress={settings.stress}
                   previous={answers[activeQ.id]}
-                  canSkip={teacher}
                   onResult={onAnswer}
                   onContinue={closeQuestionAndPlay}
-                  onSkip={closeQuestionAndPlay}
                   onRewatch={onRewatch}
                   onLink={runAction}
                   onSpeak={speakWord}
@@ -1019,32 +859,6 @@ export default function App() {
                 </div>
               )}
             </div>
-
-            {teacher ? (
-              <Editor
-                data={data}
-                duration={duration}
-                time={time}
-                cues={cues}
-                selectedId={selectedId}
-                setSelectedId={setSelectedId}
-                updateItem={updateItem}
-                updateChapter={updateChapter}
-                addItem={addItem}
-                deleteItem={deleteItem}
-                duplicateItem={duplicateItem}
-                onSeek={(t) => seek(t)}
-                onExport={exportJSON}
-                onImport={importJSON}
-                onReset={resetDemo}
-                source={source}
-                onLoadVideo={(f) => setVideo(URL.createObjectURL(f), f.name)}
-                onLoadUrl={(u) => setVideo(u, u.split('/').pop()?.split('?')[0] || u)}
-                onDemo={backToDemo}
-              />
-            ) : (
-              <TeacherHint onEnable={() => setTeacher(true)} />
-            )}
 
             <div className="h-[560px] sm:h-[520px]">
               <Transcript
