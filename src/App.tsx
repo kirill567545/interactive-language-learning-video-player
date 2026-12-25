@@ -38,14 +38,15 @@ import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHin
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
    lesson structure changes (v2: board exercise added at 0:44; v3: removed;
    v4: defensive — see sanitizeLesson below; v5: grammar segment 0:35–0:57 cut,
-   timeline retimed −21.4s). A key bump alone is not bulletproof:
+   timeline retimed −21.4s; v6: saved lesson/answers reconciled against the
+   current layout on load). A key bump alone is not bulletproof:
    an HMR-updated open page can preserve old state and re-save it under the new
    key, resurrecting a removed exercise. So saved lessons are ALSO sanitized. */
 const LS = {
-  lesson: 'slovo-lesson-v5',
+  lesson: 'slovo-lesson-v6',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v5',
+  answers: 'slovo-answers-v6',
   stars: 'slovo-stars-v1',
 };
 
@@ -57,6 +58,26 @@ const sanitizeLesson = (l: LessonData): LessonData => ({
     (i) => i.id !== 'q-case' && !(i.type === 'question' && (i as { inlineBoard?: boolean }).inlineBoard),
   ),
 });
+
+/** Reconcile a saved lesson with the CURRENT built-in layout: for every built-in
+    chapter/interaction whose time differs from the default (e.g. after a retime),
+    the default entry wins — a stale copy can never resurrect old timings, however
+    it was stored. Teacher-added items (unknown ids) are kept as-is. */
+const reconcileLesson = (saved: LessonData): LessonData => {
+  const pick = <T extends { id: string; time: number }>(savedItems: T[], defItems: T[]): T[] => {
+    const byId = new Map(savedItems.map((i) => [i.id, i]));
+    const defIds = new Set(defItems.map((i) => i.id));
+    const merged = defItems.map((def) => {
+      const st = byId.get(def.id);
+      return st && st.time === def.time ? st : def;
+    });
+    return [...merged, ...savedItems.filter((i) => !defIds.has(i.id))];
+  };
+  return {
+    chapters: pick(saved.chapters, DEFAULT_CHAPTERS),
+    interactions: pick(saved.interactions, DEFAULT_INTERACTIONS),
+  };
+};
 
 const DEFAULT_SETTINGS: Settings = {
   showRu: true,
@@ -82,7 +103,7 @@ export default function App() {
   const [data, setData] = useState<LessonData>(() => {
     const saved = loadJSON<LessonData>(LS.lesson);
     return saved && Array.isArray(saved.chapters) && Array.isArray(saved.interactions) && saved.chapters.length
-      ? sanitizeLesson(saved)
+      ? reconcileLesson(sanitizeLesson(saved))
       : { chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS };
   });
   const [uploaded, setUploaded] = useState<Track[]>(() => loadJSON<Track[]>(LS.tracks) ?? []);
@@ -90,8 +111,12 @@ export default function App() {
   const setSettings = useCallback((fn: (s: Settings) => Settings) => setSettingsState(fn), []);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => {
     const a = loadJSON<Record<string, AnswerRecord>>(LS.answers, true) ?? {};
-    delete a['q-case'];
-    return a;
+    const qTimes = new Map(
+      data.interactions.filter((i): i is QuestionItem => i.type === 'question').map((q) => [q.id, q.time]),
+    );
+    // Drop answers recorded at a question time that no longer exists (older
+    // timeline layout) or without a time stamp — they must not suppress the stop.
+    return Object.fromEntries(Object.entries(a).filter(([id, r]) => r && qTimes.get(id) === r.at));
   });
   const [stars, setStars] = useState<string[]>(() => loadJSON<string[]>(LS.stars) ?? []);
   const [source, setSource] = useState<Source>({ kind: 'demo' });
@@ -114,10 +139,12 @@ export default function App() {
     localStorage.removeItem('slovo-lesson-v2');
     localStorage.removeItem('slovo-lesson-v3');
     localStorage.removeItem('slovo-lesson-v4');
+    localStorage.removeItem('slovo-lesson-v5');
     sessionStorage.removeItem('slovo-answers-v1');
     sessionStorage.removeItem('slovo-answers-v2');
     sessionStorage.removeItem('slovo-answers-v3');
     sessionStorage.removeItem('slovo-answers-v4');
+    sessionStorage.removeItem('slovo-answers-v5');
   }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
@@ -474,7 +501,10 @@ export default function App() {
   const onAnswer = useCallback((ok: boolean) => {
     const id = activeQRef.current;
     if (!id) return;
-    setAnswers((a) => ({ ...a, [id]: { correct: ok, attempts: (a[id]?.attempts ?? 0) + 1 } }));
+    setAnswers((a) => ({
+      ...a,
+      [id]: { correct: ok, attempts: (a[id]?.attempts ?? 0) + 1, at: questionsRef.current.find((q) => q.id === id)?.time },
+    }));
   }, []);
   const closeQuestionAndPlay = useCallback(() => {
     setActiveQId(null);

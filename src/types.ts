@@ -130,6 +130,9 @@ export interface LessonData {
 export interface AnswerRecord {
   correct: boolean;
   attempts: number;
+  /** Question time (s) when answered — records from an older timeline layout
+      (different question time) are discarded on load. */
+  at?: number;
 }
 
 export interface Settings {

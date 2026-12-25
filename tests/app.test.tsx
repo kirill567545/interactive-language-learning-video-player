@@ -53,65 +53,71 @@ describe("App — natural playback pauses at the first remaining exercise (q-tha
   }, 15000);
 });
 
-describe("App — saved lesson still containing the removed 0:44 exercise is cleaned on load", () => {
-  it("strips q-case from storage under ANY key version (v2–v5)", () => {
-    const poisoned = {
-      chapters: DEFAULT_CHAPTERS,
-      interactions: [
-        ...DEFAULT_INTERACTIONS,
-        { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
-      ],
-    };
-    localStorage.setItem("slovo-lesson-v2", JSON.stringify(poisoned));
-    localStorage.setItem("slovo-lesson-v3", JSON.stringify(poisoned));
-    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
-    localStorage.setItem("slovo-lesson-v5", JSON.stringify(poisoned));
-    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
-    sessionStorage.setItem("slovo-answers-v5", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+describe("App — natural playback pauses at the price question (q-price, 1:00)", () => {
+  it("stops at 1:00 with the pop-up when played through from just before it", async () => {
+    const { container } = render(<App />);
+    // cue 16 «Пожалуйста! Приятного аппетита!» (57.0–60.2), word «аппетита» right before the 1:00 stop
+    const row = container.querySelector<HTMLElement>('[data-cue="16"]')!;
+    const word = [...row.querySelectorAll("span")].find(
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("аппетита"),
+    )!;
+    fireEvent.click(word); // seek + play just before 1:00 — the exercise must stop the player
+    await vi.waitFor(
+      () => {
+        expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
+      },
+      { timeout: 8000 },
+    );
+    expect(screen.getByRole("button", { name: /Смотреть/ })).toBeTruthy(); // paused
+  }, 12000);
+});
+
+describe("App — saved lesson from an older layout is reconciled on load", () => {
+  const OLD_TIMES: Record<string, number> = { "q-thanks": 76, "q-price": 82, "q-order": 105.6 };
+  const poisoned = () => ({
+    chapters: DEFAULT_CHAPTERS.map((c) => (c.id === "ch4" ? { ...c, time: 56.6 } : c)),
+    interactions: [
+      ...DEFAULT_INTERACTIONS.map((i) => (i.id in OLD_TIMES ? { ...i, time: OLD_TIMES[i.id] } : i)),
+      { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
+    ],
+  });
+
+  it("strips q-case under any key version and restores current question times (v2–v6)", () => {
+    for (const v of [2, 3, 4, 5, 6]) localStorage.setItem(`slovo-lesson-v${v}`, JSON.stringify(poisoned()));
+    sessionStorage.setItem("slovo-answers-v6", JSON.stringify({ "q-price": { correct: true, attempts: 1 } }));
 
     const { container } = render(<App />);
 
-    expect(localStorage.getItem("slovo-lesson-v2")).toBeNull();
-    expect(localStorage.getItem("slovo-lesson-v3")).toBeNull();
-    expect(localStorage.getItem("slovo-lesson-v4")).toBeNull();
+    for (const v of [2, 3, 4, 5]) expect(localStorage.getItem(`slovo-lesson-v${v}`)).toBeNull();
     expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
+    expect(container.querySelector('button[title="Вопрос · 1:22"]')).toBeNull(); // old q-price time
+    expect(container.querySelector('button[title="Вопрос · 1:00"]')).toBeTruthy(); // reconciled to current layout
     const markers = container.querySelectorAll<HTMLButtonElement>('button[title^="Вопрос ·"]');
     expect(markers.length).toBe(3);
     fireEvent.click(markers[0]);
     expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
   });
-});
 
-describe("App — poisoned storage: playback passes straight through the old 0:44 stop", () => {
-  it("does not pause and shows no question between 0:38 and 0:47 even if q-case is in saved storage", async () => {
-    const poisoned = {
-      chapters: DEFAULT_CHAPTERS,
-      interactions: [
-        ...DEFAULT_INTERACTIONS,
-        { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
-      ],
-    };
-    localStorage.setItem("slovo-lesson-v5", JSON.stringify(poisoned));
-    sessionStorage.setItem("slovo-answers-v5", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+  it("poisoned storage cannot suppress the 1:00 stop: old layout + legacy answer are discarded", async () => {
+    localStorage.setItem("slovo-lesson-v6", JSON.stringify(poisoned()));
+    sessionStorage.setItem("slovo-answers-v6", JSON.stringify({ "q-price": { correct: true, attempts: 1 } }));
 
     const { container } = render(<App />);
-    expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
+    expect(container.querySelector('button[title="Вопрос · 1:00"]')).toBeTruthy();
 
-    // play from Анна's «Четы́реста рубле́й» (cue 11, «рублей» ~0:41) — straight through the old 0:44 stop
-    const row = container.querySelector<HTMLElement>('[data-cue="11"]')!;
+    // cue 16 «Пожа́луйста! Прия́тного аппети́та!» — «аппетита» ~0:59, just before the 1:00 stop
+    // (starting earlier would first hit the unanswered q-thanks stop at 0:54)
+    const row = container.querySelector<HTMLElement>('[data-cue="16"]')!;
     const word = [...row.querySelectorAll("span")].find(
-      (el) => el.className.includes("group/w") && plain(el.textContent).includes("рублей"),
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("аппетита"),
     )!;
     fireEvent.click(word);
-
-    // clock must run past 0:45 — if the player paused at 0:44 this times out
     await vi.waitFor(
       () => {
-        expect(container.textContent).toMatch(/0:4[7-9]\s*\/\s*1:36/);
+        expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
       },
       { timeout: 10000 },
     );
-    expect(screen.queryByRole("dialog", { name: "Вопрос" })).toBeNull();
   }, 15000);
 });
 
