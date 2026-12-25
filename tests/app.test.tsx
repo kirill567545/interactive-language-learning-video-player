@@ -30,8 +30,8 @@ describe("App — lesson page smoke test", () => {
   });
 });
 
-describe("App — natural playback pauses at the first remaining exercise (q-thanks, 1:16)", () => {
-  it("stops at 1:16 with the pop-up question when played through", async () => {
+describe("App — natural playback pauses at the first remaining exercise (q-thanks, 0:54)", () => {
+  it("stops at 0:54 with the pop-up question when played through", async () => {
     const { container } = render(<App />);
     // word in the cue right before the exercise (Анна: «Ваш капучино и круассан», 72.0–75.4;
     // «круассан» also occurs earlier at 0:32, so take the LAST matching row)
@@ -42,7 +42,7 @@ describe("App — natural playback pauses at the first remaining exercise (q-tha
     const word = [...row.querySelectorAll("span")].find(
       (el) => el.className.includes("group/w") && plain(el.textContent).includes("круассан"),
     )!;
-    fireEvent.click(word); // seek + play just before 1:16 — the exercise must stop the player
+    fireEvent.click(word); // seek + play just before 0:54 — the exercise must stop the player
     await vi.waitFor(
       () => {
         expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
@@ -54,7 +54,7 @@ describe("App — natural playback pauses at the first remaining exercise (q-tha
 });
 
 describe("App — saved lesson still containing the removed 0:44 exercise is cleaned on load", () => {
-  it("strips q-case from storage under ANY key version (v2, v3 and even current v4)", () => {
+  it("strips q-case from storage under ANY key version (v2–v5)", () => {
     const poisoned = {
       chapters: DEFAULT_CHAPTERS,
       interactions: [
@@ -65,12 +65,15 @@ describe("App — saved lesson still containing the removed 0:44 exercise is cle
     localStorage.setItem("slovo-lesson-v2", JSON.stringify(poisoned));
     localStorage.setItem("slovo-lesson-v3", JSON.stringify(poisoned));
     localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
-    sessionStorage.setItem("slovo-answers-v4", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+    localStorage.setItem("slovo-lesson-v5", JSON.stringify(poisoned));
+    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
+    sessionStorage.setItem("slovo-answers-v5", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
 
     const { container } = render(<App />);
 
     expect(localStorage.getItem("slovo-lesson-v2")).toBeNull();
     expect(localStorage.getItem("slovo-lesson-v3")).toBeNull();
+    expect(localStorage.getItem("slovo-lesson-v4")).toBeNull();
     expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
     const markers = container.querySelectorAll<HTMLButtonElement>('button[title^="Вопрос ·"]');
     expect(markers.length).toBe(3);
@@ -88,23 +91,23 @@ describe("App — poisoned storage: playback passes straight through the old 0:4
         { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
       ],
     };
-    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
-    sessionStorage.setItem("slovo-answers-v4", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+    localStorage.setItem("slovo-lesson-v5", JSON.stringify(poisoned));
+    sessionStorage.setItem("slovo-answers-v5", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
 
     const { container } = render(<App />);
     expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
 
-    // play from Диктор's «…это как „Я хочу капучино“» (cue 10, «хочу» ~0:38) — straight through 0:44
-    const row = container.querySelector<HTMLElement>('[data-cue="10"]')!;
+    // play from Анна's «Четы́реста рубле́й» (cue 11, «рублей» ~0:41) — straight through the old 0:44 stop
+    const row = container.querySelector<HTMLElement>('[data-cue="11"]')!;
     const word = [...row.querySelectorAll("span")].find(
-      (el) => el.className.includes("group/w") && plain(el.textContent).includes("хочу"),
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("рублей"),
     )!;
     fireEvent.click(word);
 
     // clock must run past 0:45 — if the player paused at 0:44 this times out
     await vi.waitFor(
       () => {
-        expect(container.textContent).toMatch(/0:4[6-9]\s*\/\s*1:58/);
+        expect(container.textContent).toMatch(/0:4[7-9]\s*\/\s*1:36/);
       },
       { timeout: 10000 },
     );

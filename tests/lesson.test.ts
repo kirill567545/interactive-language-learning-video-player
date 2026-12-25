@@ -96,10 +96,8 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
       expect(SCENES[i].start, SCENES[i].id).toBeCloseTo(SCENES[i - 1].end);
     }
     expect(SCENES[SCENES.length - 1].end).toBe(DEMO_DURATION);
-    const grammar = SCENES.find((sc) => sc.id === "s-grammar");
-    expect(grammar?.kind).toBe("image");
-    expect(grammar?.start).toBe(35.2);
-    expect(grammar?.end).toBe(56.6);
+    expect(SCENES.some((sc) => sc.id === "s-grammar" || sc.id === "s-board")).toBe(false);
+    expect(SCENES.find((sc) => sc.id === "s-pay")?.start).toBe(35.2);
   });
 
   it("spec example: word card «пожа́луйста [pa-ZHA-lu-sta] — please»", () => {
@@ -116,7 +114,7 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
   it("program exercises: exactly three — input (q-thanks), single (q-price), order (q-order); no grammar question at 0:44", () => {
     expect(questions.map((q) => q.id)).toEqual(["q-thanks", "q-price", "q-order"]);
     expect(questions.map((q) => q.kind)).toEqual(["input", "single", "order"]);
-    expect(questions.map((q) => q.time)).toEqual([76, 82, 105.6]);
+    expect(questions.map((q) => q.time)).toEqual([54.6, 60.6, 84.2]);
   });
 });
 

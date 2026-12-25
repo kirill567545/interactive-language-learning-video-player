@@ -6,7 +6,7 @@ import imgPayment from '../assets/images/payment.jpg';
 import imgCup from '../assets/images/cappuccino.jpg';
 import imgTable from '../assets/images/table.jpg';
 
-export const DEMO_DURATION = 118;
+export const DEMO_DURATION = 96.6;
 
 export const LESSON_META = { title: 'В кафе', level: 'A1', number: 3 };
 
@@ -30,22 +30,21 @@ const LINES: Line[] = [
   [25.4, 27.0, 'tom', 'Здесь.', 'For here.', '在这儿喝。'],
   [27.6, 30.6, 'anna', 'Что́-нибудь ещё?', 'Anything else?', '还需要别的吗？'],
   [31.0, 34.6, 'tom', 'Да, оди́н круасса́н, пожа́луйста.', 'Yes, one croissant, please.', '要，请给我一个可颂。'],
-  [35.4, 39.4, 'narrator', '«Мне капучи́но» — э́то как «Я хочу́ капучи́но».', '“Мне капучино” is like “I want a cappuccino”.', '“Мне капучино”就相当于“我想要卡布奇诺”。'],
-  [57.0, 59.6, 'tom', 'Ско́лько сто́ит?', 'How much is it?', '多少钱？'],
-  [60.0, 63.6, 'anna', 'Четы́реста рубле́й.', 'Four hundred rubles.', '四百卢布。'],
-  [64.4, 67.0, 'tom', 'Мо́жно ка́ртой?', 'Can I pay by card?', '可以刷卡吗？'],
-  [67.4, 71.0, 'anna', 'Да, коне́чно. Вот терми́нал.', 'Yes, of course. Here is the terminal.', '当然可以。这是刷卡机。'],
-  [72.0, 75.4, 'anna', 'Ваш капучи́но и круасса́н.', 'Your cappuccino and croissant.', '这是您的卡布奇诺和可颂。'],
-  [76.4, 78.0, 'tom', 'Спаси́бо!', 'Thank you!', '谢谢！'],
-  [78.4, 81.6, 'anna', 'Пожа́луйста! Прия́тного аппети́та!', 'You’re welcome! Enjoy your meal!', '不客气！祝您用餐愉快！'],
-  [83.0, 86.4, 'tom', 'Спаси́бо! До свида́ния!', 'Thanks! Goodbye!', '谢谢！再见！'],
-  [86.8, 90.2, 'anna', 'До свида́ния! Приходи́те ещё!', 'Goodbye! Come again!', '再见！欢迎再来！'],
-  [91.0, 94.4, 'narrator', 'Повтори́м гла́вные фра́зы.', 'Let’s review the key phrases.', '我们来复习重点句子。'],
-  [95.0, 98.4, 'narrator', 'Мне, пожа́луйста, капучи́но.', 'A cappuccino for me, please.', '请给我一杯卡布奇诺。'],
-  [99.0, 101.6, 'narrator', 'Ско́лько сто́ит?', 'How much is it?', '多少钱？'],
-  [102.2, 104.8, 'narrator', 'Мо́жно ка́ртой?', 'Can I pay by card?', '可以刷卡吗？'],
-  [107.0, 110.4, 'narrator', 'Отли́чно! Вы молоде́ц!', 'Excellent! Well done!', '太棒了！你真棒！'],
-  [111.0, 115.6, 'narrator', 'Тепе́рь вы мо́жете заказа́ть ко́фе по-ру́сски!', 'Now you can order coffee in Russian!', '现在你可以用俄语点咖啡了！'],
+  [35.6, 38.2, 'tom', 'Ско́лько сто́ит?', 'How much is it?', '多少钱？'],
+  [38.6, 42.2, 'anna', 'Четы́реста рубле́й.', 'Four hundred rubles.', '四百卢布。'],
+  [43.0, 45.6, 'tom', 'Мо́жно ка́ртой?', 'Can I pay by card?', '可以刷卡吗？'],
+  [46.0, 49.6, 'anna', 'Да, коне́чно. Вот терми́нал.', 'Yes, of course. Here is the terminal.', '当然可以。这是刷卡机。'],
+  [50.6, 54.0, 'anna', 'Ваш капучи́но и круасса́н.', 'Your cappuccino and croissant.', '这是您的卡布奇诺和可颂。'],
+  [55.0, 56.6, 'tom', 'Спаси́бо!', 'Thank you!', '谢谢！'],
+  [57.0, 60.2, 'anna', 'Пожа́луйста! Прия́тного аппети́та!', 'You’re welcome! Enjoy your meal!', '不客气！祝您用餐愉快！'],
+  [61.6, 65.0, 'tom', 'Спаси́бо! До свида́ния!', 'Thanks! Goodbye!', '谢谢！再见！'],
+  [65.4, 68.8, 'anna', 'До свида́ния! Приходи́те ещё!', 'Goodbye! Come again!', '再见！欢迎再来！'],
+  [69.6, 73.0, 'narrator', 'Повтори́м гла́вные фра́зы.', 'Let’s review the key phrases.', '我们来复习重点句子。'],
+  [73.6, 77.0, 'narrator', 'Мне, пожа́луйста, капучи́но.', 'A cappuccino for me, please.', '请给我一杯卡布奇诺。'],
+  [77.6, 80.2, 'narrator', 'Ско́лько сто́ит?', 'How much is it?', '多少钱？'],
+  [80.8, 83.4, 'narrator', 'Мо́жно ка́ртой?', 'Can I pay by card?', '可以刷卡吗？'],
+  [85.6, 89.0, 'narrator', 'Отли́чно! Вы молоде́ц!', 'Excellent! Well done!', '太棒了！你真棒！'],
+  [89.6, 94.2, 'narrator', 'Тепе́рь вы мо́жете заказа́ть ко́фе по-ру́сски!', 'Now you can order coffee in Russian!', '现在你可以用俄语点咖啡了！'],
 ];
 
 const mk = (idx: 3 | 4 | 5): Cue[] =>
@@ -60,10 +59,9 @@ export const BUILTIN_TRACKS: Track[] = [
 export const DEFAULT_CHAPTERS: Chapter[] = [
   { id: 'ch1', time: 0, title: 'Введе́ние', tr: { en: 'Introduction', zh: '导入' } },
   { id: 'ch2', time: 8.2, title: 'Приве́тствие и зака́з', tr: { en: 'Greeting & ordering', zh: '问候与点单' } },
-  { id: 'ch3', time: 35.2, title: 'Грамма́тика: «Я хочу́…»', tr: { en: 'Grammar: “I want…”', zh: '语法：“我想要……”' } },
-  { id: 'ch4', time: 56.6, title: 'Опла́та', tr: { en: 'Paying', zh: '付款' } },
-  { id: 'ch5', time: 82.6, title: 'Проща́ние', tr: { en: 'Saying goodbye', zh: '告别' } },
-  { id: 'ch6', time: 90.8, title: 'Повторе́ние', tr: { en: 'Review', zh: '复习' } },
+  { id: 'ch4', time: 35.2, title: 'Опла́та', tr: { en: 'Paying', zh: '付款' } },
+  { id: 'ch5', time: 61.2, title: 'Проща́ние', tr: { en: 'Saying goodbye', zh: '告别' } },
+  { id: 'ch6', time: 69.4, title: 'Повторе́ние', tr: { en: 'Review', zh: '复习' } },
 ];
 
 export const DEFAULT_INTERACTIONS: Interaction[] = [
@@ -73,11 +71,11 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
   { id: 'h-size', type: 'hint', time: 17.6, duration: 4.8, word: 'большо́й / ма́ленький', transcription: '[bal-SHOY / MA-lin-kiy]', tr: { en: 'large / small', zh: '大杯 / 小杯' }, emoji: '☕', corner: 'tr' },
   { id: 'h-sobo', type: 'hint', time: 22.6, duration: 4.8, word: 'с собо́й', transcription: '[s sa-BOY]', tr: { en: 'to go, takeaway', zh: '带走' }, note: 'Здесь и́ли с собо́й? — For here or to go?', emoji: '🥡', corner: 'tr' },
   { id: 'h-esche', type: 'hint', time: 27.6, duration: 4.6, word: 'Что́-нибудь ещё?', transcription: '[SHTO-ni-bud yi-SHCHO]', tr: { en: 'Anything else?', zh: '还需要别的吗？' }, note: '«Что» чита́ется [што]', emoji: '➕', corner: 'tr' },
-  { id: 'h-sk', type: 'hint', time: 57.2, duration: 3.6, word: 'Ско́лько сто́ит?', transcription: '[SKOL-ka STO-it]', tr: { en: 'How much is it?', zh: '多少钱？' }, emoji: '💬', corner: 'tr' },
-  { id: 'h-400', type: 'hint', time: 60.8, duration: 3.8, word: 'четы́реста рубле́й', transcription: '[chi-TY-ri-sta rub-LYEY]', tr: { en: '400 rubles', zh: '四百卢布' }, note: '1 рубль · 2–4 рубля́ · 5–20 рубле́й', emoji: '💰', corner: 'tr' },
-  { id: 'h-kart', type: 'hint', time: 64.8, duration: 5.4, word: 'ка́ртой', transcription: '[KAR-tay]', tr: { en: 'by card', zh: '用卡（刷卡）' }, note: 'Твори́тельный паде́ж: ка́рта → ка́ртой', emoji: '💳', corner: 'tr' },
-  { id: 'h-pzh2', type: 'hint', time: 78.6, duration: 4.0, word: 'Пожа́луйста!', transcription: '[pa-ZHA-lu-sta]', tr: { en: 'You’re welcome!', zh: '不客气！' }, note: 'Отве́т на «спаси́бо» — то́же «пожа́луйста»', emoji: '😊', corner: 'tr' },
-  { id: 'h-dosv', type: 'hint', time: 83.4, duration: 5.0, word: 'До свида́ния', transcription: '[da svi-DA-ni-ya]', tr: { en: 'Goodbye', zh: '再见' }, note: 'Неформа́льно: пока́! [pa-KA]', emoji: '👋', corner: 'tr' },
+  { id: 'h-sk', type: 'hint', time: 35.8, duration: 3.6, word: 'Ско́лько сто́ит?', transcription: '[SKOL-ka STO-it]', tr: { en: 'How much is it?', zh: '多少钱？' }, emoji: '💬', corner: 'tr' },
+  { id: 'h-400', type: 'hint', time: 39.4, duration: 3.8, word: 'четы́реста рубле́й', transcription: '[chi-TY-ri-sta rub-LYEY]', tr: { en: '400 rubles', zh: '四百卢布' }, note: '1 рубль · 2–4 рубля́ · 5–20 рубле́й', emoji: '💰', corner: 'tr' },
+  { id: 'h-kart', type: 'hint', time: 43.4, duration: 5.4, word: 'ка́ртой', transcription: '[KAR-tay]', tr: { en: 'by card', zh: '用卡（刷卡）' }, note: 'Твори́тельный паде́ж: ка́рта → ка́ртой', emoji: '💳', corner: 'tr' },
+  { id: 'h-pzh2', type: 'hint', time: 57.2, duration: 4.0, word: 'Пожа́луйста!', transcription: '[pa-ZHA-lu-sta]', tr: { en: 'You’re welcome!', zh: '不客气！' }, note: 'Отве́т на «спаси́бо» — то́же «пожа́луйста»', emoji: '😊', corner: 'tr' },
+  { id: 'h-dosv', type: 'hint', time: 62.0, duration: 5.0, word: 'До свида́ния', transcription: '[da svi-DA-ni-ya]', tr: { en: 'Goodbye', zh: '再见' }, note: 'Неформа́льно: пока́! [pa-KA]', emoji: '👋', corner: 'tr' },
 
   /* ---------- graphic pointers ---------- */
   { id: 'p-barista', type: 'pointer', time: 8.8, duration: 4.0, x: 70, y: 62, label: 'бари́ста', tr: { en: 'barista', zh: '咖啡师' }, side: 'right' },
@@ -86,31 +84,30 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
   { id: 'p-machine', type: 'pointer', time: 22.8, duration: 4.4, x: 40, y: 47, label: 'кофема́шина', tr: { en: 'coffee machine', zh: '咖啡机' }, side: 'right' },
   { id: 'p-vitrine', type: 'pointer', time: 27.8, duration: 3.6, x: 87, y: 78, label: 'витри́на', tr: { en: 'display case', zh: '展示柜' }, side: 'left' },
   { id: 'p-croissant', type: 'pointer', time: 31.2, duration: 3.8, x: 84, y: 84, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
-  { id: 'p-receipt', type: 'pointer', time: 60.6, duration: 3.6, x: 16, y: 66, label: 'чек', tr: { en: 'receipt', zh: '小票' }, side: 'right' },
-  { id: 'p-card', type: 'pointer', time: 64.6, duration: 4.4, x: 72, y: 44, label: 'ка́рта', tr: { en: 'bank card', zh: '银行卡' }, side: 'top' },
-  { id: 'p-terminal', type: 'pointer', time: 67.6, duration: 4.0, x: 57, y: 66, label: 'терми́нал', tr: { en: 'card terminal', zh: '刷卡机' }, side: 'right' },
-  { id: 'p-cup', type: 'pointer', time: 72.3, duration: 4.4, x: 29, y: 52, label: 'ча́шка', tr: { en: 'cup', zh: '杯子' }, side: 'left' },
-  { id: 'p-croissant2', type: 'pointer', time: 73.4, duration: 4.6, x: 70, y: 48, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
-  { id: 'p-spoon', type: 'pointer', time: 77.0, duration: 4.4, x: 52, y: 79, label: 'ло́жка', tr: { en: 'spoon', zh: '勺子' }, side: 'right' },
+  { id: 'p-receipt', type: 'pointer', time: 39.2, duration: 3.6, x: 16, y: 66, label: 'чек', tr: { en: 'receipt', zh: '小票' }, side: 'right' },
+  { id: 'p-card', type: 'pointer', time: 43.2, duration: 4.4, x: 72, y: 44, label: 'ка́рта', tr: { en: 'bank card', zh: '银行卡' }, side: 'top' },
+  { id: 'p-terminal', type: 'pointer', time: 46.2, duration: 4.0, x: 57, y: 66, label: 'терми́нал', tr: { en: 'card terminal', zh: '刷卡机' }, side: 'right' },
+  { id: 'p-cup', type: 'pointer', time: 50.9, duration: 4.4, x: 29, y: 52, label: 'ча́шка', tr: { en: 'cup', zh: '杯子' }, side: 'left' },
+  { id: 'p-croissant2', type: 'pointer', time: 52.0, duration: 4.6, x: 70, y: 48, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
+  { id: 'p-spoon', type: 'pointer', time: 55.6, duration: 4.4, x: 52, y: 79, label: 'ло́жка', tr: { en: 'spoon', zh: '勺子' }, side: 'right' },
 
   /* ---------- buttons & links ---------- */
-  { id: 'b-cases', type: 'button', time: 35.4, duration: 20.8, x: 72, y: 7, label: 'Табли́ца падеже́й', icon: '📋', action: { kind: 'resource', resource: 'cases', highlight: 'acc' } },
-  { id: 'b-numbers', type: 'button', time: 60.0, duration: 4.6, x: 3, y: 12, label: 'Чи́сла 100–1000', icon: '🔢', action: { kind: 'resource', resource: 'numbers' } },
-  { id: 'b-instr', type: 'button', time: 64.6, duration: 7.0, x: 3, y: 12, label: 'Твори́тельный паде́ж', icon: '💳', action: { kind: 'resource', resource: 'cases', highlight: 'ins' } },
-  { id: 'b-replay', type: 'button', time: 91.0, duration: 14.4, x: 2.5, y: 12, label: 'Пересмотре́ть диало́г', icon: '↺', action: { kind: 'seek', time: 8.2 } },
-  { id: 'b-vocab', type: 'button', time: 91.0, duration: 14.4, x: 2.5, y: 21, label: 'Слова́рь уро́ка', icon: '📚', action: { kind: 'resource', resource: 'vocab' } },
-  { id: 'b-next', type: 'button', time: 107.0, duration: 11.0, x: 3, y: 12, label: 'Сле́дующий уро́к: «В магази́не»', icon: '➡️', action: { kind: 'url', url: '#next-lesson' } },
+  { id: 'b-numbers', type: 'button', time: 38.6, duration: 4.6, x: 3, y: 12, label: 'Чи́сла 100–1000', icon: '🔢', action: { kind: 'resource', resource: 'numbers' } },
+  { id: 'b-instr', type: 'button', time: 43.2, duration: 7.0, x: 3, y: 12, label: 'Твори́тельный паде́ж', icon: '💳', action: { kind: 'resource', resource: 'cases', highlight: 'ins' } },
+  { id: 'b-replay', type: 'button', time: 69.6, duration: 14.4, x: 2.5, y: 12, label: 'Пересмотре́ть диало́г', icon: '↺', action: { kind: 'seek', time: 8.2 } },
+  { id: 'b-vocab', type: 'button', time: 69.6, duration: 14.4, x: 2.5, y: 21, label: 'Слова́рь уро́ка', icon: '📚', action: { kind: 'resource', resource: 'vocab' } },
+  { id: 'b-next', type: 'button', time: 85.6, duration: 11.0, x: 3, y: 12, label: 'Сле́дующий уро́к: «В магази́не»', icon: '➡️', action: { kind: 'url', url: '#next-lesson' } },
 
   /* ---------- pop-up questions (video pauses) ---------- */
   {
-    id: 'q-thanks', type: 'question', time: 76, kind: 'input',
+    id: 'q-thanks', type: 'question', time: 54.6, kind: 'input',
     prompt: 'Что ска́жет Том? Напиши́те по-ру́сски «Thank you!»',
     promptTr: { en: 'What will Tom say? Write “Thank you!” in Russian.', zh: '汤姆会说什么？请用俄语写出“谢谢！”' },
     answers: ['спаси́бо', 'спаси́бо большо́е', 'большо́е спаси́бо'],
     explanation: 'Спаси́бо [spa-SEE-ba] — thank you. А отве́т на «спаси́бо» — «пожа́луйста!»',
   },
   {
-    id: 'q-price', type: 'question', time: 82, kind: 'single',
+    id: 'q-price', type: 'question', time: 60.6, kind: 'single',
     prompt: 'Ско́лько сто́ят капучи́но и круасса́н?',
     promptTr: { en: 'How much do the cappuccino and the croissant cost?', zh: '卡布奇诺和可颂一共多少钱？' },
     options: [
@@ -122,7 +119,7 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
     link: { label: 'Чи́сла 100–1000', action: { kind: 'resource', resource: 'numbers' } },
   },
   {
-    id: 'q-order', type: 'question', time: 105.6, kind: 'order',
+    id: 'q-order', type: 'question', time: 84.2, kind: 'order',
     prompt: 'Собери́те фра́зу: закажи́те чай с лимо́ном',
     promptTr: { en: 'Build the phrase: order a tea with lemon', zh: '组句：点一杯柠檬茶' },
     tokens: ['чай', 'пожа́луйста', 'с лимо́ном', 'Мне'],
@@ -136,12 +133,11 @@ export const SCENES: Scene[] = [
   { id: 's-counter', kind: 'image', start: 8.2, end: 16.3, image: imgCounter, from: { s: 1.02, x: 0, y: 0 }, to: { s: 1.08, x: 1, y: 0 } },
   { id: 's-barista', kind: 'image', start: 16.3, end: 27.3, image: imgCounter, from: { s: 1.35, x: -16, y: 15 }, to: { s: 1.45, x: -20, y: 19 } },
   { id: 's-vitrine', kind: 'image', start: 27.3, end: 35.2, image: imgCounter, from: { s: 1.3, x: -13, y: -13 }, to: { s: 1.38, x: -17, y: -17 } },
-  { id: 's-grammar', kind: 'image', start: 35.2, end: 56.6, image: imgCup, from: { s: 1.15, x: -4, y: 2 }, to: { s: 1.25, x: 2, y: -1 } },
-  { id: 's-pay', kind: 'image', start: 56.6, end: 71.8, image: imgPayment, from: { s: 1.04, x: 0, y: 0 }, to: { s: 1.14, x: -2, y: -2 } },
-  { id: 's-cup', kind: 'image', start: 71.8, end: 82.6, image: imgCup, from: { s: 1.02, x: 0, y: 0 }, to: { s: 1.12, x: 2, y: -1 } },
-  { id: 's-table', kind: 'image', start: 82.6, end: 90.8, image: imgTable, from: { s: 1.05, x: 0, y: 0 }, to: { s: 1.15, x: 0, y: -2 } },
-  { id: 's-review', kind: 'review', start: 90.8, end: 106.6, image: imgInterior, from: { s: 1.1, x: 0, y: 0 }, to: { s: 1.2, x: 3, y: 0 } },
-  { id: 's-outro', kind: 'outro', start: 106.6, end: DEMO_DURATION, image: imgTable, from: { s: 1.1, x: 0, y: 0 }, to: { s: 1.2, x: 0, y: -3 } },
+  { id: 's-pay', kind: 'image', start: 35.2, end: 50.4, image: imgPayment, from: { s: 1.04, x: 0, y: 0 }, to: { s: 1.14, x: -2, y: -2 } },
+  { id: 's-cup', kind: 'image', start: 50.4, end: 61.2, image: imgCup, from: { s: 1.02, x: 0, y: 0 }, to: { s: 1.12, x: 2, y: -1 } },
+  { id: 's-table', kind: 'image', start: 61.2, end: 69.4, image: imgTable, from: { s: 1.05, x: 0, y: 0 }, to: { s: 1.15, x: 0, y: -2 } },
+  { id: 's-review', kind: 'review', start: 69.4, end: 85.2, image: imgInterior, from: { s: 1.1, x: 0, y: 0 }, to: { s: 1.2, x: 3, y: 0 } },
+  { id: 's-outro', kind: 'outro', start: 85.2, end: DEMO_DURATION, image: imgTable, from: { s: 1.1, x: 0, y: 0 }, to: { s: 1.2, x: 0, y: -3 } },
 ];
 
 /** Word-by-word glossary for transcript tooltips: key → [English, 中文] */

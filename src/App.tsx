@@ -37,14 +37,15 @@ import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHin
 
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
    lesson structure changes (v2: board exercise added at 0:44; v3: removed;
-   v4: defensive — see sanitizeLesson below). A key bump alone is not bulletproof:
+   v4: defensive — see sanitizeLesson below; v5: grammar segment 0:35–0:57 cut,
+   timeline retimed −21.4s). A key bump alone is not bulletproof:
    an HMR-updated open page can preserve old state and re-save it under the new
    key, resurrecting a removed exercise. So saved lessons are ALSO sanitized. */
 const LS = {
-  lesson: 'slovo-lesson-v4',
+  lesson: 'slovo-lesson-v5',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v4',
+  answers: 'slovo-answers-v5',
   stars: 'slovo-stars-v1',
 };
 
@@ -112,9 +113,11 @@ export default function App() {
     localStorage.removeItem('slovo-lesson-v1');
     localStorage.removeItem('slovo-lesson-v2');
     localStorage.removeItem('slovo-lesson-v3');
+    localStorage.removeItem('slovo-lesson-v4');
     sessionStorage.removeItem('slovo-answers-v1');
     sessionStorage.removeItem('slovo-answers-v2');
     sessionStorage.removeItem('slovo-answers-v3');
+    sessionStorage.removeItem('slovo-answers-v4');
   }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
