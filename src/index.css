@@ -89,14 +89,6 @@
 
 .sub-shadow { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65); }
 
-.board-bg {
-  background:
-    radial-gradient(ellipse at 25% 15%, rgba(255, 255, 255, 0.09), transparent 55%),
-    radial-gradient(ellipse at 85% 95%, rgba(0, 0, 0, 0.3), transparent 60%),
-    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 7px),
-    #23443a;
-}
-
 .thin-scroll { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 .thin-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
 .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }

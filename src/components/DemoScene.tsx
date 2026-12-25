@@ -53,7 +53,6 @@ export const DemoScene = memo(function DemoScene({ scenes, time, stress }: Props
               </div>
             )}
             {sc.kind === 'title' && <TitleCard t={time} stress={stress} />}
-            {sc.kind === 'board' && <Board t={time} stress={stress} />}
             {sc.kind === 'review' && <Review t={time} stress={stress} />}
             {sc.kind === 'outro' && <Outro t={time} stress={stress} />}
           </div>
@@ -92,42 +91,6 @@ function TitleCard({ t, stress }: { t: number; stress: StressMode }) {
       </div>
       <div style={a(1.2)} className="mt-[1cqw] text-[clamp(9px,1.35cqw,16px)] font-medium text-amber-200/90">
         At the café · 在咖啡馆
-      </div>
-    </div>
-  );
-}
-
-function Board({ t, stress }: { t: number; stress: StressMode }) {
-  const S = (s: string) => <Stressed text={s} mode={stress} />;
-  return (
-    <div className="board-bg on-dark absolute inset-0">
-      <div className="absolute inset-[4.5%] rounded-[2cqw] border-[0.55cqw] border-[#7a5532] shadow-[inset_0_0_60px_rgba(0,0,0,.45)]" />
-      <div className="absolute inset-x-[9%] inset-y-[10%] flex flex-col justify-center gap-[1.7cqw] text-white" style={{ fontSize: 'clamp(12px, 3cqw, 40px)' }}>
-        <div style={appear(t, 35.3)} className="text-[0.42em] font-bold uppercase tracking-[0.3em] text-emerald-200/80">
-          Грамма́тика · Grammar · 语法
-        </div>
-        <div style={appear(t, 35.6)} className="font-bold">
-          <span className="rounded-[0.2em] bg-amber-300/20 px-[0.2em] text-amber-200">{S('Мне')}</span> {S('капучи́но, пожа́луйста.')}
-          <span className="ml-[0.5em] text-[0.5em] font-semibold text-emerald-200/80">({S('кому́?')} → {S('мне')})</span>
-        </div>
-        <div style={appear(t, 37.4)} className="font-bold">
-          = Я <span className="text-sky-300">{S('хочу́')}</span> {S('капучи́но.')}
-        </div>
-        <div style={appear(t, 40.2)} className="flex flex-wrap items-center gap-x-[0.35em] gap-y-[0.2em] font-bold">
-          <span>Я {S('хочу́')}</span>
-          <span className="inline-block min-w-[2.6em] border-b-[0.1em] border-emerald-300 text-center text-emerald-300">
-            {S('ко́фе')}
-          </span>
-        </div>
-        <div style={appear(t, 45.8)} className="font-bold text-emerald-300">
-          ✓ {S('ко́фе')} → {S('ко́фе')}
-          <span className="ml-[0.4em] text-[0.52em] font-semibold text-white/80">({S('не изменя́ется')} · indeclinable)</span>
-          <span className="ml-[0.6em] text-[0.7em] text-rose-300 line-through decoration-[0.08em]">{S('ко́фея')}</span>
-        </div>
-        <div style={appear(t, 51)} className="font-bold text-emerald-300">
-          ✓ чай / {S('ча́ю')}
-          <span className="ml-[0.4em] text-[0.52em] font-semibold text-white/80">({S('немно́го ча́я')} · some tea)</span>
-        </div>
       </div>
     </div>
   );

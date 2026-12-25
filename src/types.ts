@@ -152,7 +152,7 @@ export interface KB {
 
 export interface Scene {
   id: string;
-  kind: 'title' | 'image' | 'board' | 'review' | 'outro';
+  kind: 'title' | 'image' | 'review' | 'outro';
   start: number;
   end: number;
   image?: string;

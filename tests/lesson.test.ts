@@ -4,6 +4,7 @@ import {
   DEFAULT_CHAPTERS,
   DEFAULT_INTERACTIONS,
   DEMO_DURATION,
+  SCENES,
 } from "../src/data/lesson";
 import { normalize, stripStress } from "../src/lib/text";
 import { timeWords } from "../src/lib/subtitles";
@@ -86,6 +87,19 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
         expect(ok, q.id).toBe(true);
       }
     }
+  });
+
+  it("demo scenes cover the whole timeline without gaps; no grammar board scene", () => {
+    expect(SCENES.every((sc) => (sc.kind as string) !== "board")).toBe(true);
+    expect(SCENES[0].start).toBe(0);
+    for (let i = 1; i < SCENES.length; i++) {
+      expect(SCENES[i].start, SCENES[i].id).toBeCloseTo(SCENES[i - 1].end);
+    }
+    expect(SCENES[SCENES.length - 1].end).toBe(DEMO_DURATION);
+    const grammar = SCENES.find((sc) => sc.id === "s-grammar");
+    expect(grammar?.kind).toBe("image");
+    expect(grammar?.start).toBe(35.2);
+    expect(grammar?.end).toBe(56.6);
   });
 
   it("spec example: word card «пожа́луйста [pa-ZHA-lu-sta] — please»", () => {
