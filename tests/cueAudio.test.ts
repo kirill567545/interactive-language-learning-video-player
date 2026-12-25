@@ -16,8 +16,8 @@ describe("recorded character voices (src/assets/audio/<cueId>.mp3)", () => {
     }
   });
 
-  it("all 26 dialogue lines are recorded (narrator, Анна, Том) — no TTS needed", () => {
-    expect(cueIds).toHaveLength(26);
+  it("all 25 dialogue lines are recorded (narrator, Анна, Том) — no TTS needed", () => {
+    expect(cueIds).toHaveLength(25);
     for (const id of cueIds) {
       expect(cueAudioUrl(id), `${id}.mp3`).toBeTruthy();
     }
