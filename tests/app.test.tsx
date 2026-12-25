@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../src/App";
-import { DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS } from "../src/data/lesson";
+import { DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, SCENES } from "../src/data/lesson";
+import { DemoScene } from "../src/components/DemoScene";
 
 /** Text content with stress marks removed (options/cues are printed with а́). */
 const plain = (s: string | null | undefined) => (s ?? "").replace(/́/g, "").trim();
@@ -75,6 +76,52 @@ describe("App — saved lesson still containing the removed 0:44 exercise is cle
     expect(markers.length).toBe(3);
     fireEvent.click(markers[0]);
     expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
+  });
+});
+
+describe("App — poisoned storage: playback passes straight through the old 0:44 stop", () => {
+  it("does not pause and shows no question between 0:38 and 0:47 even if q-case is in saved storage", async () => {
+    const poisoned = {
+      chapters: DEFAULT_CHAPTERS,
+      interactions: [
+        ...DEFAULT_INTERACTIONS,
+        { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
+      ],
+    };
+    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
+    sessionStorage.setItem("slovo-answers-v4", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+
+    const { container } = render(<App />);
+    expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
+
+    // play from Диктор's «А как правильно сказать: „Я хочу…“?» (cue 11, ~0:42) — straight through 0:44
+    const row = container.querySelector<HTMLElement>('[data-cue="11"]')!;
+    const word = [...row.querySelectorAll("span")].find(
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("хочу"),
+    )!;
+    fireEvent.click(word);
+
+    // clock must run past 0:45 — if the player paused at 0:44 this times out
+    await vi.waitFor(
+      () => {
+        expect(container.textContent).toMatch(/0:4[6-9]\s*\/\s*1:58/);
+      },
+      { timeout: 10000 },
+    );
+    expect(screen.queryByRole("dialog", { name: "Вопрос" })).toBeNull();
+  }, 15000);
+});
+
+describe("DemoScene grammar board — explanation only, nothing that looks like a question", () => {
+  it("at 0:43 shows «Я хочу кофе» filled in — no «?» slot and no кофе?/кофея?/чаю? chips", () => {
+    const { container } = render(<DemoScene scenes={SCENES} time={43} stress="mark" />);
+    const text = plain(container.textContent);
+    expect(text).toContain("Я хочу");
+    expect(text).toContain("кофе");
+    expect(text).not.toContain("кофе?");
+    expect(text).not.toContain("кофея?");
+    expect(text).not.toContain("чаю?");
+    expect(text).not.toMatch(/Я хочу\s*\?/);
   });
 });
 

@@ -99,7 +99,6 @@ function TitleCard({ t, stress }: { t: number; stress: StressMode }) {
 
 function Board({ t, stress }: { t: number; stress: StressMode }) {
   const S = (s: string) => <Stressed text={s} mode={stress} />;
-  const filled = t >= 45.4;
   return (
     <div className="board-bg on-dark absolute inset-0">
       <div className="absolute inset-[4.5%] rounded-[2cqw] border-[0.55cqw] border-[#7a5532] shadow-[inset_0_0_60px_rgba(0,0,0,.45)]" />
@@ -116,23 +115,9 @@ function Board({ t, stress }: { t: number; stress: StressMode }) {
         </div>
         <div style={appear(t, 40.2)} className="flex flex-wrap items-center gap-x-[0.35em] gap-y-[0.2em] font-bold">
           <span>Я {S('хочу́')}</span>
-          <span
-            className={`inline-block min-w-[2.6em] border-b-[0.1em] border-dashed text-center ${
-              filled ? 'border-emerald-300 text-emerald-300' : 'border-amber-300 text-amber-300'
-            }`}
-          >
-            {filled ? S('ко́фе') : '?'}
+          <span className="inline-block min-w-[2.6em] border-b-[0.1em] border-emerald-300 text-center text-emerald-300">
+            {S('ко́фе')}
           </span>
-          {!filled &&
-            ['ко́фе', 'ко́фея', 'ча́ю'].map((w, idx) => (
-              <span
-                key={w}
-                style={appear(t, 41 + idx * 0.5)}
-                className="rounded-[0.3em] bg-white/10 px-[0.4em] text-[0.68em] font-semibold ring-1 ring-white/25 transition"
-              >
-                {S(w)}?
-              </span>
-            ))}
         </div>
         <div style={appear(t, 45.8)} className="font-bold text-emerald-300">
           ✓ {S('ко́фе')} → {S('ко́фе')}
