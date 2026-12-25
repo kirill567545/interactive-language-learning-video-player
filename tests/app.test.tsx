@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import App from "../src/App";
+import { DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS } from "../src/data/lesson";
+
+/** Text content with stress marks removed (options/cues are printed with а́). */
+const plain = (s: string | null | undefined) => (s ?? "").replace(/́/g, "").trim();
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+});
+
+describe("App — lesson page smoke test", () => {
+  it("renders the lesson header, player start overlay, chapters and transcript", () => {
+    const { container } = render(<App />);
+    expect(screen.getByRole("heading", { name: /В кафе/ })).toBeTruthy();
+    expect(screen.getByText(/Начать урок «В кафе»/)).toBeTruthy();
+    expect(screen.getByText(/Оглавление/)).toBeTruthy();
+    expect(screen.getByText(/Что умеет плеер/)).toBeTruthy();
+    // dialogue line from the transcript (cue 3, Том) — words are separate spans
+    const row = container.querySelector('[data-cue="3"]');
+    expect(plain(row?.textContent)).toContain("Мне,");
+    expect(plain(row?.textContent)).toContain("пожалуйста");
+    expect(plain(row?.textContent)).toContain("капучино");
+  });
+});
+
+describe("App — natural playback pauses at the first remaining exercise (q-thanks, 1:16)", () => {
+  it("stops at 1:16 with the pop-up question when played through", async () => {
+    const { container } = render(<App />);
+    // word in the cue right before the exercise (Анна: «Ваш капучино и круассан», 72.0–75.4;
+    // «круассан» also occurs earlier at 0:32, so take the LAST matching row)
+    const rows = [...container.querySelectorAll<HTMLElement>("[data-cue]")].filter((el) =>
+      plain(el.textContent).includes("круассан"),
+    );
+    const row = rows[rows.length - 1];
+    const word = [...row.querySelectorAll("span")].find(
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("круассан"),
+    )!;
+    fireEvent.click(word); // seek + play just before 1:16 — the exercise must stop the player
+    await vi.waitFor(
+      () => {
+        expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
+      },
+      { timeout: 10000 },
+    );
+    expect(screen.getByRole("button", { name: /Смотреть/ })).toBeTruthy(); // paused
+  }, 15000);
+});
+
+describe("App — saved lesson still containing the removed 0:44 exercise is cleaned on load", () => {
+  it("strips q-case from storage under ANY key version (v2, v3 and even current v4)", () => {
+    const poisoned = {
+      chapters: DEFAULT_CHAPTERS,
+      interactions: [
+        ...DEFAULT_INTERACTIONS,
+        { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
+      ],
+    };
+    localStorage.setItem("slovo-lesson-v2", JSON.stringify(poisoned));
+    localStorage.setItem("slovo-lesson-v3", JSON.stringify(poisoned));
+    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
+    sessionStorage.setItem("slovo-answers-v4", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+
+    const { container } = render(<App />);
+
+    expect(localStorage.getItem("slovo-lesson-v2")).toBeNull();
+    expect(localStorage.getItem("slovo-lesson-v3")).toBeNull();
+    expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
+    const markers = container.querySelectorAll<HTMLButtonElement>('button[title^="Вопрос ·"]');
+    expect(markers.length).toBe(3);
+    fireEvent.click(markers[0]);
+    expect(screen.getByRole("dialog", { name: "Вопрос" })).toBeTruthy();
+  });
+});
+
+describe("App — clicking a word in the transcript seeks the video to it", () => {
+  it("highlights the spoken word in the subtitle overlay after seek", () => {
+    const { container } = render(<App />);
+    const row = container.querySelector<HTMLElement>('[data-cue="3"]');
+    expect(row, "transcript cue 3 (Том: Мне, пожалуйста, один капучино)").toBeTruthy();
+    const word = [...row!.querySelectorAll("span")].find(
+      (s) => s.className.includes("group/w") && plain(s.textContent).startsWith("пожалуйста"),
+    )!;
+    expect(word, "word «пожалуйста» in the transcript").toBeTruthy();
+    fireEvent.click(word);
+    // after seek+play the active word is highlighted in subtitles / transcript
+    expect(container.querySelectorAll(".bg-amber-300").length).toBeGreaterThan(0);
+  });
+});

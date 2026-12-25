@@ -20,7 +20,7 @@ import type {
 import { BUILTIN_TRACKS, DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, DEMO_DURATION, LESSON_META, SCENES, SPEAKERS, makeItem } from './data/lesson';
 import { usePlayer } from './hooks/usePlayer';
 import { alignTrack, findWord, timeWords } from './lib/subtitles';
-import { hasRuVoice, onVoices, speak, stopSpeech, ttsSupported, unlockSpeech } from './lib/tts';
+import { cueAudioUrl, findCueAudioForText } from './lib/cueAudio';
 import { download, loadJSON, saveJSON } from './lib/storage';
 import { clamp, fmt, stripStress, uid } from './lib/text';
 import { DemoScene, sceneTransformAt } from './components/DemoScene';
@@ -35,13 +35,27 @@ import { SubtitleManager } from './components/SubtitleManager';
 import { Editor } from './components/Editor';
 import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHint } from './components/Page';
 
+/* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
+   lesson structure changes (v2: board exercise added at 0:44; v3: removed;
+   v4: defensive — see sanitizeLesson below). A key bump alone is not bulletproof:
+   an HMR-updated open page can preserve old state and re-save it under the new
+   key, resurrecting a removed exercise. So saved lessons are ALSO sanitized. */
 const LS = {
-  lesson: 'slovo-lesson-v1',
+  lesson: 'slovo-lesson-v4',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v1',
+  answers: 'slovo-answers-v4',
   stars: 'slovo-stars-v1',
 };
+
+/** Drop exercises that no longer exist in the program (q-case, the 0:44 grammar
+    board question) from any saved lesson, whatever key/poisoning path stored it. */
+const sanitizeLesson = (l: LessonData): LessonData => ({
+  ...l,
+  interactions: l.interactions.filter(
+    (i) => i.id !== 'q-case' && !(i.type === 'question' && (i as { inlineBoard?: boolean }).inlineBoard),
+  ),
+});
 
 const DEFAULT_SETTINGS: Settings = {
   showRu: true,
@@ -50,11 +64,13 @@ const DEFAULT_SETTINGS: Settings = {
   mainTrackId: 'ru',
   stress: 'mark',
   subSize: 'md',
-  tts: true,
   noSkip: false,
   autoScroll: true,
   showTrTranscript: true,
 };
+
+/** RU dialogue cues with word timings — searched by 🔊 buttons for recorded segments. */
+const RU_TIMED_CUES = BUILTIN_TRACKS[0].cues.map(timeWords);
 
 const PALETTE = ['#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#14b8a6'];
 const IDENTITY = { s: 1, x: 0, y: 0 };
@@ -65,13 +81,17 @@ export default function App() {
   const [data, setData] = useState<LessonData>(() => {
     const saved = loadJSON<LessonData>(LS.lesson);
     return saved && Array.isArray(saved.chapters) && Array.isArray(saved.interactions) && saved.chapters.length
-      ? saved
+      ? sanitizeLesson(saved)
       : { chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS };
   });
   const [uploaded, setUploaded] = useState<Track[]>(() => loadJSON<Track[]>(LS.tracks) ?? []);
   const [settings, setSettingsState] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...(loadJSON<Partial<Settings>>(LS.settings) ?? {}) }));
   const setSettings = useCallback((fn: (s: Settings) => Settings) => setSettingsState(fn), []);
-  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadJSON<Record<string, AnswerRecord>>(LS.answers, true) ?? {});
+  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => {
+    const a = loadJSON<Record<string, AnswerRecord>>(LS.answers, true) ?? {};
+    delete a['q-case'];
+    return a;
+  });
   const [stars, setStars] = useState<string[]>(() => loadJSON<string[]>(LS.stars) ?? []);
   const [source, setSource] = useState<Source>({ kind: 'demo' });
   const [teacher, setTeacher] = useState(false);
@@ -85,16 +105,22 @@ export default function App() {
   const [loopCueId, setLoopCueId] = useState<string | null>(null);
   const [seekGen, setSeekGen] = useState(0);
   const [isFs, setIsFs] = useState(false);
-  const [ruVoice, setRuVoice] = useState(hasRuVoice());
   const [maxWatched, setMaxWatched] = useState(0);
   const [idle, setIdle] = useState(false);
 
+  useEffect(() => {
+    localStorage.removeItem('slovo-lesson-v1');
+    localStorage.removeItem('slovo-lesson-v2');
+    localStorage.removeItem('slovo-lesson-v3');
+    sessionStorage.removeItem('slovo-answers-v1');
+    sessionStorage.removeItem('slovo-answers-v2');
+    sessionStorage.removeItem('slovo-answers-v3');
+  }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
   useEffect(() => saveJSON(LS.settings, settings), [settings]);
   useEffect(() => saveJSON(LS.answers, answers, true), [answers]);
   useEffect(() => saveJSON(LS.stars, stars), [stars]);
-  useEffect(() => onVoices(() => setRuVoice(hasRuVoice())), []);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const toast = useCallback((m: string) => {
@@ -154,7 +180,8 @@ export default function App() {
   const getStops = useCallback(() => questionsRef.current.filter((q) => !answersRef.current[q.id]).map((q) => q.time), []);
   const onStop = useCallback((t: number) => {
     const q = questionsRef.current.find((x) => Math.abs(x.time - t) < 0.05 && !answersRef.current[x.id]);
-    if (q) setActiveQId(q.id);
+    if (!q) return;
+    setActiveQId(q.id);
   }, []);
   const onEnded = useCallback(() => setShowResults(true), []);
 
@@ -225,7 +252,6 @@ export default function App() {
     setMenu(null);
     if (playingRef.current) pause();
     else {
-      unlockSpeech();
       play();
     }
   }, [teacher, toast, playingRef, pause, play]);
@@ -297,44 +323,119 @@ export default function App() {
     [cues, seek, teacher, toast],
   );
 
-  /* ---------------- speech synthesis for the demo lesson ---------------- */
-  const ttsActive = source.kind === 'demo' && settings.tts && !player.muted && ttsSupported();
-  const spokenRef = useRef('');
-  useEffect(() => {
-    if (!ttsActive || !playing) {
-      if (spokenRef.current) {
-        stopSpeech();
-        spokenRef.current = '';
+  /* ------------- recorded character voices for the demo lesson -------------
+     Every dialogue line has a pre-recorded mp3 (src/assets/audio/<cueId>.mp3,
+     narrator/Anna/Tom) played in sync with the player clock. */
+  const cueAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cueAudioKeyRef = useRef('');
+  const wordAudioRef = useRef<HTMLAudioElement | null>(null);
+  const getCueAudio = useCallback(() => {
+    if (!cueAudioRef.current) cueAudioRef.current = new Audio();
+    return cueAudioRef.current;
+  }, []);
+  const stopCueAudio = useCallback(() => {
+    const a = cueAudioRef.current;
+    if (a) {
+      try {
+        a.pause();
+      } catch {
+        /* noop */
       }
+    }
+    cueAudioKeyRef.current = '';
+  }, []);
+  useEffect(() => {
+    const a = cueAudioRef.current;
+    if (a) {
+      a.volume = player.muted ? 0 : player.volume;
+      a.playbackRate = player.rate;
+    }
+  }, [player.muted, player.volume, player.rate]);
+
+  useEffect(() => {
+    const a = getCueAudio();
+    if (source.kind !== 'demo' || !playing || activeCue < 0) {
+      stopCueAudio();
       return;
     }
-    if (activeCue < 0) return;
     const c = cues[activeCue];
+    const url = mainTrack.id === 'ru' ? cueAudioUrl(c.id) : undefined;
+    if (!url) {
+      stopCueAudio();
+      return;
+    }
     const key = `${c.id}#${seekGen}`;
-    if (spokenRef.current === key) return;
-    spokenRef.current = key;
-    const t = timeRef.current;
-    if ((t - c.start) / (c.end - c.start) > 0.8) return;
-    const wi = Math.max(0, findWord(c.words, t));
-    const sp = c.speaker ? SPEAKERS[c.speaker] : undefined;
-    speak(
-      c.words
-        .slice(wi)
-        .map((w) => w.text)
-        .join(' '),
-      { rate: 0.95 * player.rate, volume: player.volume, pitch: sp?.pitch ?? 1 },
-    );
-  }, [ttsActive, playing, activeCue, seekGen, cues, timeRef, player.rate, player.volume]);
+    const offset = clamp(timeRef.current - c.start, 0, Math.max(0, c.end - c.start - 0.05));
+    const seekTo = (v: number) => {
+      try {
+        a.currentTime = v;
+      } catch {
+        /* noop */
+      }
+    };
+    if (cueAudioKeyRef.current !== key) {
+      cueAudioKeyRef.current = key;
+      a.src = url;
+      if (a.readyState >= 1) seekTo(offset);
+      else {
+        const onMeta = () => {
+          seekTo(offset);
+          a.removeEventListener('loadedmetadata', onMeta);
+        };
+        a.addEventListener('loadedmetadata', onMeta);
+      }
+    } else if (a.paused) {
+      seekTo(offset);
+    }
+    a.volume = player.muted ? 0 : player.volume;
+    a.playbackRate = player.rate;
+    try {
+      const pr = a.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    } catch {
+      /* autoplay restrictions / jsdom — subtitles carry on silently */
+    }
+  }, [source.kind, playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
 
+  /* 🔊 buttons: pronounce a word with the character's recorded voice
+     (the dialogue segment containing it) instead of browser TTS. */
   const speakWord = useCallback(
     (text: string) => {
-      if (!ttsSupported()) {
-        toast('Синтез речи не поддерживается этим браузером');
+      const hit = findCueAudioForText(text, RU_TIMED_CUES);
+      if (!hit) {
+        toast('🔊 Эта фраза не входит в диалог урока — записи нет');
         return;
       }
-      speak(text, { rate: 0.85 });
+      if (playingRef.current) pause();
+      if (!wordAudioRef.current) wordAudioRef.current = new Audio();
+      const a = wordAudioRef.current;
+      a.src = hit.url;
+      a.volume = player.muted ? 0 : player.volume;
+      a.playbackRate = Math.min(1.25, Math.max(0.6, player.rate * 0.9));
+      const startAt = Math.max(0, hit.offset - 0.05);
+      const seekTo = () => {
+        try {
+          a.currentTime = startAt;
+        } catch {
+          /* noop */
+        }
+      };
+      if (a.readyState >= 1) seekTo();
+      else {
+        const onMeta = () => {
+          seekTo();
+          a.removeEventListener('loadedmetadata', onMeta);
+        };
+        a.addEventListener('loadedmetadata', onMeta);
+      }
+      try {
+        const pr = a.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+      } catch {
+        /* noop */
+      }
     },
-    [toast],
+    [toast, pause, playingRef, player.muted, player.volume, player.rate],
   );
 
   /* ---------------- buttons, links & resources ---------------- */
@@ -569,7 +670,7 @@ export default function App() {
   const setVideo = (url: string, name: string) => {
     releaseBlob();
     if (url.startsWith('blob:')) blobRef.current = url;
-    stopSpeech();
+    stopCueAudio();
     setActiveQId(null);
     setShowResults(false);
     setMaxWatched(0);
@@ -578,6 +679,7 @@ export default function App() {
     toast(`Видео загружено: ${name}. Переставьте интерактивные элементы на таймлайне.`);
   };
   const backToDemo = () => {
+    stopCueAudio();
     releaseBlob();
     setActiveQId(null);
     setShowResults(false);
@@ -788,9 +890,6 @@ export default function App() {
                   settings={settings}
                   setSettings={setSettings}
                   trackOptions={trackOptions}
-                  isDemo={source.kind === 'demo'}
-                  ruVoice={ruVoice}
-                  ttsOk={ttsSupported()}
                   fullscreen={isFs}
                   menu={menu}
                   setMenu={setMenu}
