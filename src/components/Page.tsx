@@ -198,7 +198,7 @@ export function Footer() {
     <footer className="border-t border-slate-200 bg-white/60">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-3 py-6 text-sm text-slate-500 sm:px-6">
         <span>© Школа русского языка «Слово» · Russian for foreigners · 对外俄语</span>
-        <span>Демо-видео: иллюстрации + синтез речи. Загрузите своё видео в режиме преподавателя.</span>
+        <span>Демо-видео: иллюстрации + записанные голоса персонажей. Загрузите своё видео в режиме преподавателя.</span>
       </div>
     </footer>
   );

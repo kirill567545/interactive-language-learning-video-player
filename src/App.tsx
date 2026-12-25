@@ -20,7 +20,8 @@ import type {
 import { BUILTIN_TRACKS, DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, DEMO_DURATION, LESSON_META, SCENES, SPEAKERS, makeItem } from './data/lesson';
 import { usePlayer } from './hooks/usePlayer';
 import { alignTrack, findWord, timeWords } from './lib/subtitles';
-import { hasRuVoice, onVoices, speak, stopSpeech, ttsSupported, unlockSpeech } from './lib/tts';
+import { speak, stopSpeech, ttsSupported, unlockSpeech } from './lib/tts';
+import { cueAudioUrl } from './lib/cueAudio';
 import { download, loadJSON, saveJSON } from './lib/storage';
 import { clamp, fmt, stripStress, uid } from './lib/text';
 import { DemoScene, sceneTransformAt } from './components/DemoScene';
@@ -85,7 +86,6 @@ export default function App() {
   const [loopCueId, setLoopCueId] = useState<string | null>(null);
   const [seekGen, setSeekGen] = useState(0);
   const [isFs, setIsFs] = useState(false);
-  const [ruVoice, setRuVoice] = useState(hasRuVoice());
   const [maxWatched, setMaxWatched] = useState(0);
   const [idle, setIdle] = useState(false);
 
@@ -94,7 +94,6 @@ export default function App() {
   useEffect(() => saveJSON(LS.settings, settings), [settings]);
   useEffect(() => saveJSON(LS.answers, answers, true), [answers]);
   useEffect(() => saveJSON(LS.stars, stars), [stars]);
-  useEffect(() => onVoices(() => setRuVoice(hasRuVoice())), []);
 
   const toastTimer = useRef<number | undefined>(undefined);
   const toast = useCallback((m: string) => {
@@ -297,19 +296,90 @@ export default function App() {
     [cues, seek, teacher, toast],
   );
 
-  /* ---------------- speech synthesis for the demo lesson ---------------- */
-  const ttsActive = source.kind === 'demo' && settings.tts && !player.muted && ttsSupported();
+  /* ------------- recorded character voices for the demo lesson -------------
+     Dialogue lines with a pre-recorded mp3 (src/assets/audio/<cueId>.mp3,
+     narrator/Anna/Tom) are played from file, aligned to the player clock.
+     Lines not recorded yet fall back to browser TTS (removed once every
+     line is recorded). settings.tts acts as the dialogue-sound switch. */
+  const cueAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cueAudioKeyRef = useRef('');
   const spokenRef = useRef('');
+  const getCueAudio = useCallback(() => {
+    if (!cueAudioRef.current) cueAudioRef.current = new Audio();
+    return cueAudioRef.current;
+  }, []);
+  const stopCueAudio = useCallback(() => {
+    const a = cueAudioRef.current;
+    if (a) {
+      try {
+        a.pause();
+      } catch {
+        /* noop */
+      }
+    }
+    cueAudioKeyRef.current = '';
+  }, []);
   useEffect(() => {
-    if (!ttsActive || !playing) {
+    const a = cueAudioRef.current;
+    if (a) {
+      a.volume = player.muted ? 0 : player.volume;
+      a.playbackRate = player.rate;
+    }
+  }, [player.muted, player.volume, player.rate]);
+
+  useEffect(() => {
+    const a = getCueAudio();
+    const stopFallback = () => {
       if (spokenRef.current) {
         stopSpeech();
         spokenRef.current = '';
       }
+    };
+    if (source.kind !== 'demo' || !settings.tts || !playing || activeCue < 0) {
+      stopCueAudio();
+      stopFallback();
       return;
     }
-    if (activeCue < 0) return;
     const c = cues[activeCue];
+    const url = mainTrack.id === 'ru' ? cueAudioUrl(c.id) : undefined;
+    if (url) {
+      stopFallback();
+      const key = `${c.id}#${seekGen}`;
+      const offset = clamp(timeRef.current - c.start, 0, Math.max(0, c.end - c.start - 0.05));
+      const seekTo = (v: number) => {
+        try {
+          a.currentTime = v;
+        } catch {
+          /* noop */
+        }
+      };
+      if (cueAudioKeyRef.current !== key) {
+        cueAudioKeyRef.current = key;
+        a.src = url;
+        if (a.readyState >= 1) seekTo(offset);
+        else {
+          const onMeta = () => {
+            seekTo(offset);
+            a.removeEventListener('loadedmetadata', onMeta);
+          };
+          a.addEventListener('loadedmetadata', onMeta);
+        }
+      } else if (a.paused) {
+        seekTo(offset);
+      }
+      a.volume = player.muted ? 0 : player.volume;
+      a.playbackRate = player.rate;
+      try {
+        const pr = a.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+      } catch {
+        /* autoplay restrictions / jsdom — subtitles carry on silently */
+      }
+      return;
+    }
+    /* not recorded yet: browser-TTS fallback for this line */
+    stopCueAudio();
+    if (!ttsSupported() || player.muted) return;
     const key = `${c.id}#${seekGen}`;
     if (spokenRef.current === key) return;
     spokenRef.current = key;
@@ -324,7 +394,7 @@ export default function App() {
         .join(' '),
       { rate: 0.95 * player.rate, volume: player.volume, pitch: sp?.pitch ?? 1 },
     );
-  }, [ttsActive, playing, activeCue, seekGen, cues, timeRef, player.rate, player.volume]);
+  }, [source.kind, settings.tts, playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
 
   const speakWord = useCallback(
     (text: string) => {
@@ -570,6 +640,7 @@ export default function App() {
     releaseBlob();
     if (url.startsWith('blob:')) blobRef.current = url;
     stopSpeech();
+    stopCueAudio();
     setActiveQId(null);
     setShowResults(false);
     setMaxWatched(0);
@@ -578,6 +649,7 @@ export default function App() {
     toast(`Видео загружено: ${name}. Переставьте интерактивные элементы на таймлайне.`);
   };
   const backToDemo = () => {
+    stopCueAudio();
     releaseBlob();
     setActiveQId(null);
     setShowResults(false);
@@ -789,8 +861,6 @@ export default function App() {
                   setSettings={setSettings}
                   trackOptions={trackOptions}
                   isDemo={source.kind === 'demo'}
-                  ruVoice={ruVoice}
-                  ttsOk={ttsSupported()}
                   fullscreen={isFs}
                   menu={menu}
                   setMenu={setMenu}

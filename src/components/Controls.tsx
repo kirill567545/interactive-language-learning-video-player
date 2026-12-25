@@ -20,8 +20,6 @@ interface ControlsProps {
   setSettings: (fn: (s: Settings) => Settings) => void;
   trackOptions: Track[];
   isDemo: boolean;
-  ruVoice: boolean;
-  ttsOk: boolean;
   fullscreen: boolean;
   menu: string | null;
   setMenu: (m: string | null) => void;
@@ -194,14 +192,9 @@ export function Controls(p: ControlsProps) {
           />
           <div className="mt-3 space-y-1 border-t border-white/10 pt-2">
             {p.isDemo && (
-              <Row label="Озвучка диалога (синтез речи)">
+              <Row label="🎙 Озвучка диалога (голоса персонажей)">
                 <Toggle on={s.tts} set={(v) => setSettings((st) => ({ ...st, tts: v }))} />
               </Row>
-            )}
-            {p.isDemo && (!p.ttsOk || !p.ruVoice) && (
-              <p className="text-[11px] leading-snug text-amber-300/90">
-                {p.ttsOk ? 'Русский голос в браузере не найден — озвучка может звучать с акцентом.' : 'Браузер не поддерживает синтез речи.'}
-              </p>
             )}
             <Row label="Запретить перемотку через вопросы">
               <Toggle on={s.noSkip} set={(v) => setSettings((st) => ({ ...st, noSkip: v }))} />
