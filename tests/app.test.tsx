@@ -52,21 +52,24 @@ describe("App — natural playback pauses at the first remaining exercise (q-tha
   }, 15000);
 });
 
-describe("App — stale v2 lesson (with the removed 0:44 exercise) is ignored", () => {
-  it("loads v3 defaults: no 0:44 marker, exactly three exercise markers, first opens the pop-up", () => {
-    const stale = {
+describe("App — saved lesson still containing the removed 0:44 exercise is cleaned on load", () => {
+  it("strips q-case from storage under ANY key version (v2, v3 and even current v4)", () => {
+    const poisoned = {
       chapters: DEFAULT_CHAPTERS,
       interactions: [
         ...DEFAULT_INTERACTIONS,
         { id: "q-case", type: "question", time: 44.5, kind: "multi", inlineBoard: true, prompt: "Старое упражнение" },
       ],
     };
-    localStorage.setItem("slovo-lesson-v2", JSON.stringify(stale));
-    sessionStorage.setItem("slovo-answers-v2", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+    localStorage.setItem("slovo-lesson-v2", JSON.stringify(poisoned));
+    localStorage.setItem("slovo-lesson-v3", JSON.stringify(poisoned));
+    localStorage.setItem("slovo-lesson-v4", JSON.stringify(poisoned));
+    sessionStorage.setItem("slovo-answers-v4", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
 
     const { container } = render(<App />);
 
     expect(localStorage.getItem("slovo-lesson-v2")).toBeNull();
+    expect(localStorage.getItem("slovo-lesson-v3")).toBeNull();
     expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
     const markers = container.querySelectorAll<HTMLButtonElement>('button[title^="Вопрос ·"]');
     expect(markers.length).toBe(3);

@@ -36,16 +36,26 @@ import { Editor } from './components/Editor';
 import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHint } from './components/Page';
 
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
-   lesson structure changes (v2: board exercise added at 0:44; v3: removed).
-   Otherwise a returning student's browser keeps the OLD saved lesson and
-   would not match the current program. */
+   lesson structure changes (v2: board exercise added at 0:44; v3: removed;
+   v4: defensive — see sanitizeLesson below). A key bump alone is not bulletproof:
+   an HMR-updated open page can preserve old state and re-save it under the new
+   key, resurrecting a removed exercise. So saved lessons are ALSO sanitized. */
 const LS = {
-  lesson: 'slovo-lesson-v3',
+  lesson: 'slovo-lesson-v4',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v3',
+  answers: 'slovo-answers-v4',
   stars: 'slovo-stars-v1',
 };
+
+/** Drop exercises that no longer exist in the program (q-case, the 0:44 grammar
+    board question) from any saved lesson, whatever key/poisoning path stored it. */
+const sanitizeLesson = (l: LessonData): LessonData => ({
+  ...l,
+  interactions: l.interactions.filter(
+    (i) => i.id !== 'q-case' && !(i.type === 'question' && (i as { inlineBoard?: boolean }).inlineBoard),
+  ),
+});
 
 const DEFAULT_SETTINGS: Settings = {
   showRu: true,
@@ -71,13 +81,17 @@ export default function App() {
   const [data, setData] = useState<LessonData>(() => {
     const saved = loadJSON<LessonData>(LS.lesson);
     return saved && Array.isArray(saved.chapters) && Array.isArray(saved.interactions) && saved.chapters.length
-      ? saved
+      ? sanitizeLesson(saved)
       : { chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS };
   });
   const [uploaded, setUploaded] = useState<Track[]>(() => loadJSON<Track[]>(LS.tracks) ?? []);
   const [settings, setSettingsState] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...(loadJSON<Partial<Settings>>(LS.settings) ?? {}) }));
   const setSettings = useCallback((fn: (s: Settings) => Settings) => setSettingsState(fn), []);
-  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadJSON<Record<string, AnswerRecord>>(LS.answers, true) ?? {});
+  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => {
+    const a = loadJSON<Record<string, AnswerRecord>>(LS.answers, true) ?? {};
+    delete a['q-case'];
+    return a;
+  });
   const [stars, setStars] = useState<string[]>(() => loadJSON<string[]>(LS.stars) ?? []);
   const [source, setSource] = useState<Source>({ kind: 'demo' });
   const [teacher, setTeacher] = useState(false);
@@ -97,8 +111,10 @@ export default function App() {
   useEffect(() => {
     localStorage.removeItem('slovo-lesson-v1');
     localStorage.removeItem('slovo-lesson-v2');
+    localStorage.removeItem('slovo-lesson-v3');
     sessionStorage.removeItem('slovo-answers-v1');
     sessionStorage.removeItem('slovo-answers-v2');
+    sessionStorage.removeItem('slovo-answers-v3');
   }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
