@@ -112,16 +112,14 @@ describe("App — poisoned storage: playback passes straight through the old 0:4
   }, 15000);
 });
 
-describe("DemoScene grammar board — explanation only, nothing that looks like a question", () => {
-  it("at 0:43 shows «Я хочу кофе» filled in — no «?» slot and no кофе?/кофея?/чаю? chips", () => {
-    const { container } = render(<DemoScene scenes={SCENES} time={43} stress="mark" />);
+describe("DemoScene at 0:45 — the grammar board scene is gone", () => {
+  it("renders a plain image scene: no board texts, no «Я хочу» slot", () => {
+    const { container } = render(<DemoScene scenes={SCENES} time={45} stress="mark" />);
     const text = plain(container.textContent);
-    expect(text).toContain("Я хочу");
-    expect(text).toContain("кофе");
-    expect(text).not.toContain("кофе?");
-    expect(text).not.toContain("кофея?");
-    expect(text).not.toContain("чаю?");
-    expect(text).not.toMatch(/Я хочу\s*\?/);
+    expect(container.querySelector("img"), "photo scene image").toBeTruthy();
+    expect(text).not.toContain("Грамматика");
+    expect(text).not.toContain("Я хочу");
+    expect(text).not.toContain("кофе");
   });
 });
 

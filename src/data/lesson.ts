@@ -134,14 +134,12 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
   },
 ];
 
-const K0 = { s: 1, x: 0, y: 0 };
-
 export const SCENES: Scene[] = [
   { id: 's-title', kind: 'title', start: 0, end: 8.2, image: imgInterior, from: { s: 1.12, x: 0, y: 0 }, to: { s: 1.22, x: -3, y: -2 } },
   { id: 's-counter', kind: 'image', start: 8.2, end: 16.3, image: imgCounter, from: { s: 1.02, x: 0, y: 0 }, to: { s: 1.08, x: 1, y: 0 } },
   { id: 's-barista', kind: 'image', start: 16.3, end: 27.3, image: imgCounter, from: { s: 1.35, x: -16, y: 15 }, to: { s: 1.45, x: -20, y: 19 } },
   { id: 's-vitrine', kind: 'image', start: 27.3, end: 35.2, image: imgCounter, from: { s: 1.3, x: -13, y: -13 }, to: { s: 1.38, x: -17, y: -17 } },
-  { id: 's-board', kind: 'board', start: 35.2, end: 56.6, from: K0, to: K0 },
+  { id: 's-grammar', kind: 'image', start: 35.2, end: 56.6, image: imgCup, from: { s: 1.15, x: -4, y: 2 }, to: { s: 1.25, x: 2, y: -1 } },
   { id: 's-pay', kind: 'image', start: 56.6, end: 71.8, image: imgPayment, from: { s: 1.04, x: 0, y: 0 }, to: { s: 1.14, x: -2, y: -2 } },
   { id: 's-cup', kind: 'image', start: 71.8, end: 82.6, image: imgCup, from: { s: 1.02, x: 0, y: 0 }, to: { s: 1.12, x: 2, y: -1 } },
   { id: 's-table', kind: 'image', start: 82.6, end: 90.8, image: imgTable, from: { s: 1.05, x: 0, y: 0 }, to: { s: 1.15, x: 0, y: -2 } },
