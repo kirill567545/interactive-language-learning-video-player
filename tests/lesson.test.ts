@@ -70,7 +70,7 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
   });
 
   it("every question has a reachable correct answer", () => {
-    expect(questions.length).toBeGreaterThanOrEqual(4);
+    expect(questions.length).toBeGreaterThanOrEqual(3);
     for (const q of questions) {
       if (q.kind === "single" || q.kind === "multi") {
         expect(q.options?.some((o) => o.correct), q.id).toBe(true);
@@ -99,18 +99,10 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
     }
   });
 
-  it("spec example: board question at 0:44 «Я хочу́ …» (кофе / кофея / чаю), waited on the board", () => {
-    const q = questions.find((x) => x.time === 44.5);
-    expect(q).toBeTruthy();
-    expect(q?.inlineBoard).toBe(true);
-    expect(q?.kind).toBe("multi");
-    expect(stripStress(q?.sentence ?? "")).toContain("Я хочу");
-    const plain = (s: string) => stripStress(s).trim();
-    expect(q?.options?.map((o) => plain(o.text))).toEqual(["кофе", "кофея", "чаю"]);
-    expect(q?.options?.filter((o) => o.correct).map((o) => plain(o.text))).toEqual([
-      "кофе",
-      "чаю",
-    ]);
+  it("program exercises: exactly three — input (q-thanks), single (q-price), order (q-order); no grammar question at 0:44", () => {
+    expect(questions.map((q) => q.id)).toEqual(["q-thanks", "q-price", "q-order"]);
+    expect(questions.map((q) => q.kind)).toEqual(["input", "single", "order"]);
+    expect(questions.map((q) => q.time)).toEqual([76, 82, 105.6]);
   });
 });
 

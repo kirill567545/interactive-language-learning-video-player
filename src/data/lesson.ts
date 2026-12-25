@@ -106,19 +106,6 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
 
   /* ---------- pop-up questions (video pauses) ---------- */
   {
-    id: 'q-case', type: 'question', time: 44.5, kind: 'multi', inlineBoard: true,
-    prompt: 'Како́й паде́ж ну́жен? Вы́берите вариа́нт:',
-    promptTr: { en: 'Which case is needed? Choose the correct option(s):', zh: '需要用哪个格？请选择正确的选项：' },
-    sentence: 'Я хочу́ …',
-    options: [
-      { id: 'a', text: 'ко́фе', correct: true, feedback: 'Ве́рно! Вини́тельный паде́ж, но «ко́фе» не склоня́ется.' },
-      { id: 'b', text: 'ко́фея', correct: false, feedback: 'Тако́й фо́рмы нет: «ко́фе» не изменя́ется.' },
-      { id: 'c', text: 'ча́ю', correct: true, feedback: 'То́же ве́рно! Роди́тельный паде́ж (часть): «немно́го ча́ю».' },
-    ],
-    explanation: 'По́сле «хочу́» — вини́тельный паде́ж (что?). «Ко́фе» — несклоня́емое сло́во: хочу́ ко́фе. «Ча́ю» — роди́тельный паде́ж со значе́нием «немно́го»: хочу́ ча́ю.',
-    link: { label: 'Табли́ца падеже́й', action: { kind: 'resource', resource: 'cases', highlight: 'acc' } },
-  },
-  {
     id: 'q-thanks', type: 'question', time: 76, kind: 'input',
     prompt: 'Что ска́жет Том? Напиши́те по-ру́сски «Thank you!»',
     promptTr: { en: 'What will Tom say? Write “Thank you!” in Russian.', zh: '汤姆会说什么？请用俄语写出“谢谢！”' },

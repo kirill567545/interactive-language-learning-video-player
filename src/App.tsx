@@ -36,14 +36,14 @@ import { Editor } from './components/Editor';
 import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHint } from './components/Page';
 
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
-   lesson structure changes (e.g. q-case became an inline board question at
-   0:44). Otherwise a returning student's browser keeps the OLD saved lesson
-   and OLD answers — and the player would not pause on the exercise. */
+   lesson structure changes (v2: board exercise added at 0:44; v3: removed).
+   Otherwise a returning student's browser keeps the OLD saved lesson and
+   would not match the current program. */
 const LS = {
-  lesson: 'slovo-lesson-v2',
+  lesson: 'slovo-lesson-v3',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v2',
+  answers: 'slovo-answers-v3',
   stars: 'slovo-stars-v1',
 };
 
@@ -83,10 +83,6 @@ export default function App() {
   const [teacher, setTeacher] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeQId, setActiveQId] = useState<string | null>(null);
-  /* inline grammar-board question (q-case): player waits on the board itself */
-  const [boardAsking, setBoardAsking] = useState(false);
-  const [boardSel, setBoardSel] = useState<string[]>([]);
-  const [boardChecked, setBoardChecked] = useState<boolean | null>(null);
   const [modal, setModal] = useState<{ resource: ResourceId; highlight?: string } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
@@ -100,7 +96,9 @@ export default function App() {
 
   useEffect(() => {
     localStorage.removeItem('slovo-lesson-v1');
+    localStorage.removeItem('slovo-lesson-v2');
     sessionStorage.removeItem('slovo-answers-v1');
+    sessionStorage.removeItem('slovo-answers-v2');
   }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
@@ -168,11 +166,6 @@ export default function App() {
     const q = questionsRef.current.find((x) => Math.abs(x.time - t) < 0.05 && !answersRef.current[x.id]);
     if (!q) return;
     setActiveQId(q.id);
-    if (q.inlineBoard) {
-      setBoardSel([]);
-      setBoardChecked(null);
-      setBoardAsking(true);
-    }
   }, []);
   const onEnded = useCallback(() => setShowResults(true), []);
 
@@ -204,7 +197,6 @@ export default function App() {
         }
         setActiveQId(null);
         activeQRef.current = null;
-        setBoardAsking(false);
       }
       const cur = timeRef.current;
       if (settings.noSkip && !teacher) {
@@ -214,11 +206,6 @@ export default function App() {
           rawSeek(block.time);
           setSeekGen((g) => g + 1);
           setActiveQId(block.id);
-          if (block.inlineBoard) {
-            setBoardSel([]);
-            setBoardChecked(null);
-            setBoardAsking(true);
-          }
           toast('Перемотка через вопросы запрещена — сначала ответьте');
           return;
         }
@@ -244,7 +231,6 @@ export default function App() {
       }
       setActiveQId(null);
       activeQRef.current = null;
-      setBoardAsking(false);
     }
     setShowResults(false);
     setMenu(null);
@@ -465,38 +451,7 @@ export default function App() {
   }, [play]);
 
   /* ---------------- questions ---------------- */
-  const activeQ = activeQId && !boardAsking ? (questions.find((q) => q.id === activeQId) ?? null) : null;
-  const boardQ = questions.find((q) => q.inlineBoard) ?? null;
-  const toggleBoardOption = useCallback(
-    (word: string) => {
-      if (boardChecked !== null || !boardQ) return;
-      const opt = boardQ.options?.find((o) => stripStress(o.text).trim() === word);
-      if (!opt) return;
-      setBoardSel((sel) => (sel.includes(opt.id) ? sel.filter((x) => x !== opt.id) : [...sel, opt.id]));
-    },
-    [boardChecked, boardQ],
-  );
-  const checkBoard = useCallback(() => {
-    if (!boardQ || !boardSel.length) return;
-    const correct = (boardQ.options ?? []).filter((o) => o.correct).map((o) => o.id).sort();
-    const sel = [...boardSel].sort();
-    const ok = correct.length === sel.length && sel.every((id, i) => id === correct[i]);
-    setBoardChecked(ok);
-    setAnswers((a) => ({ ...a, [boardQ.id]: { correct: ok, attempts: (a[boardQ.id]?.attempts ?? 0) + 1 } }));
-  }, [boardQ, boardSel]);
-  const retryBoard = useCallback(() => {
-    setBoardChecked(null);
-    setBoardSel([]);
-  }, []);
-  const continueBoard = useCallback(() => {
-    setBoardAsking(false);
-    setActiveQId(null);
-    activeQRef.current = null;
-    play();
-  }, [play]);
-  const boardSelectedTexts = boardQ
-    ? boardSel.map((id) => boardQ.options?.find((o) => o.id === id)?.text).filter((t): t is string => !!t)
-    : [];
+  const activeQ = activeQId ? (questions.find((q) => q.id === activeQId) ?? null) : null;
   const onAnswer = useCallback((ok: boolean) => {
     const id = activeQRef.current;
     if (!id) return;
@@ -505,14 +460,12 @@ export default function App() {
   const closeQuestionAndPlay = useCallback(() => {
     setActiveQId(null);
     activeQRef.current = null;
-    setBoardAsking(false);
     play();
   }, [play]);
   const onRewatch = useCallback(() => {
     const q = questionsRef.current.find((x) => x.id === activeQRef.current);
     setActiveQId(null);
     activeQRef.current = null;
-    setBoardAsking(false);
     if (q) {
       rawSeek(Math.max(0, q.time - 10));
       setSeekGen((g) => g + 1);
@@ -530,11 +483,6 @@ export default function App() {
       rawSeek(q.time);
       setSeekGen((g) => g + 1);
       setActiveQId(q.id);
-      if (q.inlineBoard) {
-        setBoardSel([]);
-        setBoardChecked(null);
-        setBoardAsking(true);
-      }
       if (scroll) rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     },
     [duration, toast, pause, rawSeek],
@@ -834,21 +782,7 @@ export default function App() {
                 } ${controlsVisible ? '' : 'cursor-none'}`}
               >
                 {source.kind === 'demo' ? (
-                  <DemoScene
-                    scenes={SCENES}
-                    time={time}
-                    stress={settings.stress}
-                    board={{
-                      asking: boardAsking,
-                      selectedTexts: boardSelectedTexts,
-                      checked: boardChecked,
-                      canSkip: teacher,
-                      onToggle: toggleBoardOption,
-                      onCheck: checkBoard,
-                      onRetry: retryBoard,
-                      onContinue: continueBoard,
-                    }}
-                  />
+                  <DemoScene scenes={SCENES} time={time} stress={settings.stress} />
                 ) : (
                   <video
                     ref={videoRef}

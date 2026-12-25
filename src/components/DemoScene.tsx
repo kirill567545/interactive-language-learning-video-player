@@ -1,8 +1,8 @@
 import { memo } from 'react';
-import type { CSSProperties, MouseEvent as RMouseEvent } from 'react';
+import type { CSSProperties } from 'react';
 import type { KB, Scene, StressMode } from '../types';
 import { Stressed } from './Stressed';
-import { clamp, stripStress } from '../lib/text';
+import { clamp } from '../lib/text';
 
 const F = 0.6; // crossfade seconds
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
@@ -27,25 +27,13 @@ const appear = (t: number, from: number, dur = 0.45): CSSProperties => {
   return { opacity: k, transform: `translateY(${(1 - k) * 14}px)` };
 };
 
-export interface BoardInteractive {
-  asking: boolean;
-  selectedTexts: string[];
-  checked: boolean | null;
-  canSkip?: boolean;
-  onToggle: (word: string) => void;
-  onCheck: () => void;
-  onRetry: () => void;
-  onContinue: () => void;
-}
-
 interface Props {
   scenes: Scene[];
   time: number;
   stress: StressMode;
-  board?: BoardInteractive;
 }
 
-export const DemoScene = memo(function DemoScene({ scenes, time, stress, board }: Props) {
+export const DemoScene = memo(function DemoScene({ scenes, time, stress }: Props) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#2a1d14]">
       {scenes.map((sc, i) => {
@@ -65,7 +53,7 @@ export const DemoScene = memo(function DemoScene({ scenes, time, stress, board }
               </div>
             )}
             {sc.kind === 'title' && <TitleCard t={time} stress={stress} />}
-            {sc.kind === 'board' && <Board t={time} stress={stress} board={board} />}
+            {sc.kind === 'board' && <Board t={time} stress={stress} />}
             {sc.kind === 'review' && <Review t={time} stress={stress} />}
             {sc.kind === 'outro' && <Outro t={time} stress={stress} />}
           </div>
@@ -109,19 +97,9 @@ function TitleCard({ t, stress }: { t: number; stress: StressMode }) {
   );
 }
 
-function Board({ t, stress, board }: { t: number; stress: StressMode; board?: BoardInteractive }) {
+function Board({ t, stress }: { t: number; stress: StressMode }) {
   const S = (s: string) => <Stressed text={s} mode={stress} />;
-  const asking = !!board?.asking;
-  const checked = board?.checked ?? null;
-  const filled = checked === true || (!asking && t >= 45.4);
-  const selTexts = board?.selectedTexts ?? [];
-  const interactive = asking && checked === null && !!board;
-  const btn =
-    'pointer-events-auto relative z-30 rounded-full px-[0.7em] py-[0.25em] font-extrabold shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40';
-  const stop = (fn: () => void) => (e: RMouseEvent) => {
-    e.stopPropagation();
-    fn();
-  };
+  const filled = t >= 45.4;
   return (
     <div className="board-bg on-dark absolute inset-0">
       <div className="absolute inset-[4.5%] rounded-[2cqw] border-[0.55cqw] border-[#7a5532] shadow-[inset_0_0_60px_rgba(0,0,0,.45)]" />
@@ -140,75 +118,22 @@ function Board({ t, stress, board }: { t: number; stress: StressMode; board?: Bo
           <span>Я {S('хочу́')}</span>
           <span
             className={`inline-block min-w-[2.6em] border-b-[0.1em] border-dashed text-center ${
-              checked === false ? 'border-rose-400 text-rose-300' : filled || selTexts.length ? 'border-emerald-300 text-emerald-300' : 'border-amber-300 text-amber-300'
+              filled ? 'border-emerald-300 text-emerald-300' : 'border-amber-300 text-amber-300'
             }`}
           >
-            {filled ? (
-              S('ко́фе')
-            ) : selTexts.length ? (
-              selTexts.map((w, k) => (
-                <span key={k}>
-                  {k > 0 && ' / '}
-                  {S(w)}
-                </span>
-              ))
-            ) : (
-              '?'
-            )}
+            {filled ? S('ко́фе') : '?'}
           </span>
           {!filled &&
-            ['ко́фе', 'ко́фея', 'ча́ю'].map((w, idx) => {
-              const plainWord = stripStress(w);
-              const isSel = selTexts.some((x) => stripStress(x) === plainWord);
-              const chipCls = `rounded-[0.3em] px-[0.4em] text-[0.68em] font-semibold ring-1 transition ${
-                isSel ? 'bg-amber-300 text-slate-900 ring-amber-200' : 'bg-white/10 ring-white/25'
-              }`;
-              if (interactive && board)
-                return (
-                  <button
-                    key={w}
-                    style={appear(t, 41 + idx * 0.5)}
-                    onClick={stop(() => board.onToggle(plainWord))}
-                    className={`anim-pop pointer-events-auto relative z-30 cursor-pointer hover:scale-110 ${chipCls}`}
-                    aria-pressed={isSel}
-                  >
-                    {S(w)}?
-                  </button>
-                );
-              return (
-                <span key={w} style={appear(t, 41 + idx * 0.5)} className={chipCls}>
-                  {S(w)}?
-                </span>
-              );
-            })}
+            ['ко́фе', 'ко́фея', 'ча́ю'].map((w, idx) => (
+              <span
+                key={w}
+                style={appear(t, 41 + idx * 0.5)}
+                className="rounded-[0.3em] bg-white/10 px-[0.4em] text-[0.68em] font-semibold ring-1 ring-white/25 transition"
+              >
+                {S(w)}?
+              </span>
+            ))}
         </div>
-        {asking && board && (
-          <div style={appear(t, 44)} className="flex flex-wrap items-center gap-x-[0.5em] gap-y-[0.3em] text-[0.58em] font-bold">
-            {checked === true && <span className="text-emerald-300">✓ Верно! «Кофе» не изменяется, а «чаю» — «немного».</span>}
-            {checked === false && <span className="text-rose-300">✗ Не совсем… Помните: «кофе» не изменяется — хочу кофе. А чаю — «немного чаю».</span>}
-            {checked === null && <span className="text-amber-200/90">⏸ Видео ждёт вашего ответа — выберите вариант(ы)</span>}
-            {checked === null && (
-              <button onClick={stop(board.onCheck)} disabled={!selTexts.length} className={`${btn} bg-emerald-500 text-white hover:bg-emerald-400`}>
-                Проверить
-              </button>
-            )}
-            {checked === false && (
-              <button onClick={stop(board.onRetry)} className={`${btn} bg-white/15 text-white ring-1 ring-white/40 hover:bg-white/25`}>
-                ↺ Ещё раз
-              </button>
-            )}
-            {checked !== null && (
-              <button onClick={stop(board.onContinue)} className={`${btn} bg-emerald-500 text-white hover:bg-emerald-400`}>
-                Продолжить ▶
-              </button>
-            )}
-            {checked === null && board.canSkip && (
-              <button onClick={stop(board.onContinue)} className="pointer-events-auto relative z-30 rounded-full px-[0.6em] py-[0.25em] text-white/60 transition hover:text-white">
-                Пропустить ✕
-              </button>
-            )}
-          </div>
-        )}
         <div style={appear(t, 45.8)} className="font-bold text-emerald-300">
           ✓ {S('ко́фе')} → {S('ко́фе')}
           <span className="ml-[0.4em] text-[0.52em] font-semibold text-white/80">({S('не изменя́ется')} · indeclinable)</span>
