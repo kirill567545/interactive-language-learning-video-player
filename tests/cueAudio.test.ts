@@ -13,11 +13,11 @@ describe("recorded character voices (src/assets/audio/<cueId>.mp3)", () => {
     }
   });
 
-  it("the opening dialogue (cues l0–l9: narrator intro, Анна и Том у стойки) is recorded", () => {
-    for (let i = 0; i < 10; i++) {
+  it("intro, ordering dialogue, grammar and payment (cues l0–l19) are recorded", () => {
+    for (let i = 0; i < 20; i++) {
       expect(cueAudioUrl(`l${i}`), `l${i}.mp3`).toBeTruthy();
     }
-    expect(recordedCueCount()).toBeGreaterThanOrEqual(10);
+    expect(recordedCueCount()).toBeGreaterThanOrEqual(20);
   });
 
   it("lookup misses return undefined instead of throwing (fallback path)", () => {
