@@ -94,8 +94,8 @@ describe("App — poisoned storage: playback passes straight through the old 0:4
     const { container } = render(<App />);
     expect(container.querySelector('button[title="Вопрос · 0:44"]')).toBeNull();
 
-    // play from Диктор's «А как правильно сказать: „Я хочу…“?» (cue 11, ~0:42) — straight through 0:44
-    const row = container.querySelector<HTMLElement>('[data-cue="11"]')!;
+    // play from Диктор's «…это как „Я хочу капучино“» (cue 10, «хочу» ~0:38) — straight through 0:44
+    const row = container.querySelector<HTMLElement>('[data-cue="10"]')!;
     const word = [...row.querySelectorAll("span")].find(
       (el) => el.className.includes("group/w") && plain(el.textContent).includes("хочу"),
     )!;
