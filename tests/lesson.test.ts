@@ -99,9 +99,10 @@ describe("built-in lesson «В кафе» (A1) data integrity", () => {
     }
   });
 
-  it("spec example: pause-question at 0:45 «Я хочу́ …» (кофе / кофея / чаю)", () => {
-    const q = questions.find((x) => x.time === 45);
+  it("spec example: board question at 0:44 «Я хочу́ …» (кофе / кофея / чаю), waited on the board", () => {
+    const q = questions.find((x) => x.time === 44.5);
     expect(q).toBeTruthy();
+    expect(q?.inlineBoard).toBe(true);
     expect(q?.kind).toBe("multi");
     expect(stripStress(q?.sentence ?? "")).toContain("Я хочу");
     const plain = (s: string) => stripStress(s).trim();

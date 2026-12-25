@@ -79,6 +79,8 @@ export interface QuestionItem {
   tokens?: string[];
   explanation?: string;
   link?: { label: string; action: LinkAction };
+  /** Answered inline on the demo grammar board instead of the pop-up overlay. */
+  inlineBoard?: boolean;
 }
 
 export interface HintItem {

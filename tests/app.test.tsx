@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../src/App";
 
 /** Text content with stress marks removed (options/cues are printed with а́). */
@@ -28,55 +28,47 @@ describe("App — lesson page smoke test", () => {
   });
 });
 
-describe("App — pop-up question pauses the video until answered (0:45)", () => {
-  it("opens the «Я хочу́ …» question from the timeline marker and accepts кофе + ча́ю", () => {
+describe("App — grammar-board question pauses the video on the board itself (0:44)", () => {
+  const chip = (word: string) =>
+    screen.getAllByRole("button").find((b) => plain(b.textContent) === `${word}?`)!;
+  const openBoard = (container: HTMLElement) =>
+    fireEvent.click(container.querySelector<HTMLButtonElement>('button[title="Вопрос · 0:44"]')!);
+
+  it("waits on the board (no overlay): accepts кофе + чаю…", () => {
     const { container } = render(<App />);
+    expect(container.querySelector('button[title="Вопрос · 0:44"]'), "timeline marker for the board question").toBeTruthy();
+    openBoard(container);
 
-    const marker = container.querySelector<HTMLButtonElement>('button[title="Вопрос · 0:45"]');
-    expect(marker, "timeline marker for the 0:45 question").toBeTruthy();
-    fireEvent.click(marker!);
+    // answered inline on the grammar board, not in a pop-up dialog
+    expect(screen.queryByRole("dialog", { name: "Вопрос" })).toBeNull();
+    expect(plain(container.textContent)).toContain("Видео ждёт вашего ответа");
+    expect(plain(container.textContent)).toContain("Я хочу");
 
-    const dialog = screen.getByRole("dialog", { name: "Вопрос" });
-    expect(plain(dialog.textContent)).toContain("Какой падеж нужен?");
-    expect(plain(dialog.textContent)).toContain("Я хочу");
-
-    const option = (word: string) =>
-      within(dialog)
-        .getAllByRole("button")
-        .find((b) => plain(b.textContent).replace(/^[A-Z✓●]/, "").trim() === word)!;
-    // multi-select: «кофе» (indeclinable) and «чаю» (some tea) are both correct
-    fireEvent.click(option("кофе"));
-    fireEvent.click(option("чаю"));
+    fireEvent.click(chip("кофе"));
+    fireEvent.click(chip("чаю"));
 
     fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
 
-    expect(plain(dialog.textContent)).toContain("Правильно!");
-    expect(plain(dialog.textContent)).toContain("не склоняется");
+    expect(plain(container.textContent)).toContain("Верно!");
+    expect(plain(container.textContent)).toContain("не изменяется");
 
     fireEvent.click(screen.getByRole("button", { name: /Продолжить/ }));
-    expect(screen.queryByRole("dialog", { name: "Вопрос" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Проверить" })).toBeNull();
   });
 
-  it("rejects the wrong set (кофея) but lets the student retry", () => {
+  it("rejects the wrong set (кофея) on the board but lets the student retry", () => {
     const { container } = render(<App />);
-    fireEvent.click(container.querySelector<HTMLButtonElement>('button[title="Вопрос · 0:45"]')!);
+    openBoard(container);
 
-    const dialog = screen.getByRole("dialog", { name: "Вопрос" });
-    const option = (word: string) =>
-      within(dialog)
-        .getAllByRole("button")
-        .find((b) => plain(b.textContent).replace(/^[A-Z✓●]/, "").trim() === word)!;
-
-    fireEvent.click(option("кофея"));
+    fireEvent.click(chip("кофея"));
     fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
-    expect(plain(dialog.textContent)).toContain("Не совсем");
-    expect(plain(dialog.textContent)).toContain("формы нет");
+    expect(plain(container.textContent)).toContain("Не совсем");
 
-    fireEvent.click(screen.getByRole("button", { name: "Ещё раз" }));
-    fireEvent.click(option("кофе"));
-    fireEvent.click(option("чаю"));
+    fireEvent.click(screen.getByRole("button", { name: /Ещё раз/ }));
+    fireEvent.click(chip("кофе"));
+    fireEvent.click(chip("чаю"));
     fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
-    expect(plain(dialog.textContent)).toContain("Правильно!");
+    expect(plain(container.textContent)).toContain("Верно!");
   });
 });
 

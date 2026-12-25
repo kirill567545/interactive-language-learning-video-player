@@ -8,7 +8,7 @@ For every l{N}.mp3 (timings from samples/v-kafe.ru.srt):
   * scale loudness so mean_volume lands on TARGET_MEAN_DB, capped so the
     peak stays below -1.5 dBFS (no clipping).
 
-Re-encodes in place as 128 kbps mp3. Idempotent: a file that already fits
+Re-encodes in place as 96 kbps mono mp3 (transparent for speech). Idempotent: a file that already fits
 its window and loudness target passes through with ~0 dB gain.
 Requires ffmpeg (PATH) or the imageio-ffmpeg pip package.
 
@@ -54,7 +54,7 @@ def main() -> int:
             continue
         tmp = tempfile.mktemp(suffix=".mp3")
         subprocess.run(
-            [ffmpeg_exe(), "-y", "-i", path, "-af", ",".join(filters), "-ar", "44100", "-b:a", "128k", tmp],
+            [ffmpeg_exe(), "-y", "-i", path, "-af", ",".join(filters), "-ar", "44100", "-b:a", "96k", tmp],
             capture_output=True,
             text=True,
             check=True,

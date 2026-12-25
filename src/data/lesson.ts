@@ -106,7 +106,7 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
 
   /* ---------- pop-up questions (video pauses) ---------- */
   {
-    id: 'q-case', type: 'question', time: 45, kind: 'multi',
+    id: 'q-case', type: 'question', time: 44.5, kind: 'multi', inlineBoard: true,
     prompt: 'Како́й паде́ж ну́жен? Вы́берите вариа́нт:',
     promptTr: { en: 'Which case is needed? Choose the correct option(s):', zh: '需要用哪个格？请选择正确的选项：' },
     sentence: 'Я хочу́ …',
