@@ -139,7 +139,6 @@ export interface Settings {
   mainTrackId: string;
   stress: StressMode;
   subSize: 'sm' | 'md' | 'lg';
-  tts: boolean;
   noSkip: boolean;
   autoScroll: boolean;
   showTrTranscript: boolean;

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BUILTIN_TRACKS } from "../src/data/lesson";
-import { CUE_AUDIO, cueAudioUrl, recordedCueCount } from "../src/lib/cueAudio";
+import { timeWords } from "../src/lib/subtitles";
+import { CUE_AUDIO, cueAudioUrl, findCueAudioForText, recordedCueCount } from "../src/lib/cueAudio";
+
+const RU_TIMED = BUILTIN_TRACKS[0].cues.map(timeWords);
 
 describe("recorded character voices (src/assets/audio/<cueId>.mp3)", () => {
   const cueIds = BUILTIN_TRACKS[0].cues.map((c) => c.id);
@@ -13,15 +16,41 @@ describe("recorded character voices (src/assets/audio/<cueId>.mp3)", () => {
     }
   });
 
-  it("intro, ordering dialogue, grammar and payment (cues l0–l19) are recorded", () => {
-    for (let i = 0; i < 20; i++) {
-      expect(cueAudioUrl(`l${i}`), `l${i}.mp3`).toBeTruthy();
+  it("all 29 dialogue lines are recorded (narrator, Анна, Том) — no TTS needed", () => {
+    expect(cueIds).toHaveLength(29);
+    for (const id of cueIds) {
+      expect(cueAudioUrl(id), `${id}.mp3`).toBeTruthy();
     }
-    expect(recordedCueCount()).toBeGreaterThanOrEqual(20);
+    expect(recordedCueCount()).toBe(cueIds.length);
   });
 
-  it("lookup misses return undefined instead of throwing (fallback path)", () => {
+  it("lookup misses return undefined instead of throwing", () => {
     expect(cueAudioUrl("no-such-cue")).toBeUndefined();
     expect(cueAudioUrl("u0")).toBeUndefined();
+  });
+});
+
+describe("findCueAudioForText (🔊 buttons use recorded voices, not browser TTS)", () => {
+  it("finds a single word in the dialogue with its offset inside the cue audio", () => {
+    const hit = findCueAudioForText("пожа́луйста", RU_TIMED);
+    expect(hit?.cueId).toBe("l3"); // Том: «Мне, пожалуйста, один капучино.»
+    expect(hit?.url).toBeTruthy();
+    expect(hit!.offset).toBeGreaterThan(0);
+  });
+
+  it("finds a whole phrase from a hint card", () => {
+    const hit = findCueAudioForText("Что́-нибудь ещё?", RU_TIMED);
+    expect(hit?.cueId).toBe("l8"); // Анна: «Что-нибудь ещё?»
+  });
+
+  it("falls back to the longest dialogue token for «большой / маленький»", () => {
+    const hit = findCueAudioForText("большо́й / ма́ленький", RU_TIMED);
+    expect(hit?.cueId).toBe("l4"); // Анна: «Большой или маленький?»
+  });
+
+  it("returns undefined for phrases that are not in the dialogue", () => {
+    expect(findCueAudioForText("две́сти", RU_TIMED)).toBeUndefined();
+    expect(findCueAudioForText("", RU_TIMED)).toBeUndefined();
+    expect(findCueAudioForText("  ", RU_TIMED)).toBeUndefined();
   });
 });

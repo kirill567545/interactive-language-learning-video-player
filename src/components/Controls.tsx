@@ -19,7 +19,6 @@ interface ControlsProps {
   settings: Settings;
   setSettings: (fn: (s: Settings) => Settings) => void;
   trackOptions: Track[];
-  isDemo: boolean;
   fullscreen: boolean;
   menu: string | null;
   setMenu: (m: string | null) => void;
@@ -191,11 +190,6 @@ export function Controls(p: ControlsProps) {
             ]}
           />
           <div className="mt-3 space-y-1 border-t border-white/10 pt-2">
-            {p.isDemo && (
-              <Row label="🎙 Озвучка диалога (голоса персонажей)">
-                <Toggle on={s.tts} set={(v) => setSettings((st) => ({ ...st, tts: v }))} />
-              </Row>
-            )}
             <Row label="Запретить перемотку через вопросы">
               <Toggle on={s.noSkip} set={(v) => setSettings((st) => ({ ...st, noSkip: v }))} />
             </Row>

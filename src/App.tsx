@@ -20,8 +20,7 @@ import type {
 import { BUILTIN_TRACKS, DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS, DEMO_DURATION, LESSON_META, SCENES, SPEAKERS, makeItem } from './data/lesson';
 import { usePlayer } from './hooks/usePlayer';
 import { alignTrack, findWord, timeWords } from './lib/subtitles';
-import { speak, stopSpeech, ttsSupported, unlockSpeech } from './lib/tts';
-import { cueAudioUrl } from './lib/cueAudio';
+import { cueAudioUrl, findCueAudioForText } from './lib/cueAudio';
 import { download, loadJSON, saveJSON } from './lib/storage';
 import { clamp, fmt, stripStress, uid } from './lib/text';
 import { DemoScene, sceneTransformAt } from './components/DemoScene';
@@ -51,11 +50,13 @@ const DEFAULT_SETTINGS: Settings = {
   mainTrackId: 'ru',
   stress: 'mark',
   subSize: 'md',
-  tts: true,
   noSkip: false,
   autoScroll: true,
   showTrTranscript: true,
 };
+
+/** RU dialogue cues with word timings — searched by 🔊 buttons for recorded segments. */
+const RU_TIMED_CUES = BUILTIN_TRACKS[0].cues.map(timeWords);
 
 const PALETTE = ['#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#14b8a6'];
 const IDENTITY = { s: 1, x: 0, y: 0 };
@@ -224,7 +225,6 @@ export default function App() {
     setMenu(null);
     if (playingRef.current) pause();
     else {
-      unlockSpeech();
       play();
     }
   }, [teacher, toast, playingRef, pause, play]);
@@ -297,13 +297,11 @@ export default function App() {
   );
 
   /* ------------- recorded character voices for the demo lesson -------------
-     Dialogue lines with a pre-recorded mp3 (src/assets/audio/<cueId>.mp3,
-     narrator/Anna/Tom) are played from file, aligned to the player clock.
-     Lines not recorded yet fall back to browser TTS (removed once every
-     line is recorded). settings.tts acts as the dialogue-sound switch. */
+     Every dialogue line has a pre-recorded mp3 (src/assets/audio/<cueId>.mp3,
+     narrator/Anna/Tom) played in sync with the player clock. */
   const cueAudioRef = useRef<HTMLAudioElement | null>(null);
   const cueAudioKeyRef = useRef('');
-  const spokenRef = useRef('');
+  const wordAudioRef = useRef<HTMLAudioElement | null>(null);
   const getCueAudio = useCallback(() => {
     if (!cueAudioRef.current) cueAudioRef.current = new Audio();
     return cueAudioRef.current;
@@ -329,82 +327,88 @@ export default function App() {
 
   useEffect(() => {
     const a = getCueAudio();
-    const stopFallback = () => {
-      if (spokenRef.current) {
-        stopSpeech();
-        spokenRef.current = '';
-      }
-    };
-    if (source.kind !== 'demo' || !settings.tts || !playing || activeCue < 0) {
+    if (source.kind !== 'demo' || !playing || activeCue < 0) {
       stopCueAudio();
-      stopFallback();
       return;
     }
     const c = cues[activeCue];
     const url = mainTrack.id === 'ru' ? cueAudioUrl(c.id) : undefined;
-    if (url) {
-      stopFallback();
-      const key = `${c.id}#${seekGen}`;
-      const offset = clamp(timeRef.current - c.start, 0, Math.max(0, c.end - c.start - 0.05));
-      const seekTo = (v: number) => {
+    if (!url) {
+      stopCueAudio();
+      return;
+    }
+    const key = `${c.id}#${seekGen}`;
+    const offset = clamp(timeRef.current - c.start, 0, Math.max(0, c.end - c.start - 0.05));
+    const seekTo = (v: number) => {
+      try {
+        a.currentTime = v;
+      } catch {
+        /* noop */
+      }
+    };
+    if (cueAudioKeyRef.current !== key) {
+      cueAudioKeyRef.current = key;
+      a.src = url;
+      if (a.readyState >= 1) seekTo(offset);
+      else {
+        const onMeta = () => {
+          seekTo(offset);
+          a.removeEventListener('loadedmetadata', onMeta);
+        };
+        a.addEventListener('loadedmetadata', onMeta);
+      }
+    } else if (a.paused) {
+      seekTo(offset);
+    }
+    a.volume = player.muted ? 0 : player.volume;
+    a.playbackRate = player.rate;
+    try {
+      const pr = a.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+    } catch {
+      /* autoplay restrictions / jsdom — subtitles carry on silently */
+    }
+  }, [source.kind, playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
+
+  /* 🔊 buttons: pronounce a word with the character's recorded voice
+     (the dialogue segment containing it) instead of browser TTS. */
+  const speakWord = useCallback(
+    (text: string) => {
+      const hit = findCueAudioForText(text, RU_TIMED_CUES);
+      if (!hit) {
+        toast('🔊 Эта фраза не входит в диалог урока — записи нет');
+        return;
+      }
+      if (playingRef.current) pause();
+      if (!wordAudioRef.current) wordAudioRef.current = new Audio();
+      const a = wordAudioRef.current;
+      a.src = hit.url;
+      a.volume = player.muted ? 0 : player.volume;
+      a.playbackRate = Math.min(1.25, Math.max(0.6, player.rate * 0.9));
+      const startAt = Math.max(0, hit.offset - 0.05);
+      const seekTo = () => {
         try {
-          a.currentTime = v;
+          a.currentTime = startAt;
         } catch {
           /* noop */
         }
       };
-      if (cueAudioKeyRef.current !== key) {
-        cueAudioKeyRef.current = key;
-        a.src = url;
-        if (a.readyState >= 1) seekTo(offset);
-        else {
-          const onMeta = () => {
-            seekTo(offset);
-            a.removeEventListener('loadedmetadata', onMeta);
-          };
-          a.addEventListener('loadedmetadata', onMeta);
-        }
-      } else if (a.paused) {
-        seekTo(offset);
+      if (a.readyState >= 1) seekTo();
+      else {
+        const onMeta = () => {
+          seekTo();
+          a.removeEventListener('loadedmetadata', onMeta);
+        };
+        a.addEventListener('loadedmetadata', onMeta);
       }
-      a.volume = player.muted ? 0 : player.volume;
-      a.playbackRate = player.rate;
       try {
         const pr = a.play();
         if (pr && typeof pr.catch === 'function') pr.catch(() => {});
       } catch {
-        /* autoplay restrictions / jsdom — subtitles carry on silently */
+        /* noop */
       }
-      return;
-    }
-    /* not recorded yet: browser-TTS fallback for this line */
-    stopCueAudio();
-    if (!ttsSupported() || player.muted) return;
-    const key = `${c.id}#${seekGen}`;
-    if (spokenRef.current === key) return;
-    spokenRef.current = key;
-    const t = timeRef.current;
-    if ((t - c.start) / (c.end - c.start) > 0.8) return;
-    const wi = Math.max(0, findWord(c.words, t));
-    const sp = c.speaker ? SPEAKERS[c.speaker] : undefined;
-    speak(
-      c.words
-        .slice(wi)
-        .map((w) => w.text)
-        .join(' '),
-      { rate: 0.95 * player.rate, volume: player.volume, pitch: sp?.pitch ?? 1 },
-    );
-  }, [source.kind, settings.tts, playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
-
-  const speakWord = useCallback(
-    (text: string) => {
-      if (!ttsSupported()) {
-        toast('Синтез речи не поддерживается этим браузером');
-        return;
-      }
-      speak(text, { rate: 0.85 });
     },
-    [toast],
+    [toast, pause, playingRef, player.muted, player.volume, player.rate],
   );
 
   /* ---------------- buttons, links & resources ---------------- */
@@ -639,7 +643,6 @@ export default function App() {
   const setVideo = (url: string, name: string) => {
     releaseBlob();
     if (url.startsWith('blob:')) blobRef.current = url;
-    stopSpeech();
     stopCueAudio();
     setActiveQId(null);
     setShowResults(false);
@@ -860,7 +863,6 @@ export default function App() {
                   settings={settings}
                   setSettings={setSettings}
                   trackOptions={trackOptions}
-                  isDemo={source.kind === 'demo'}
                   fullscreen={isFs}
                   menu={menu}
                   setMenu={setMenu}
