@@ -723,7 +723,6 @@ export default function App() {
                   kb={kb}
                   langs={langs}
                   stress={settings.stress}
-                  onSpeak={speakWord}
                 />
                 <ButtonLayer
                   buttons={buttons.filter(inWin)}

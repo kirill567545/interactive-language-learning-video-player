@@ -94,7 +94,6 @@ interface PointerLayerProps {
   kb: KB;
   langs: string[];
   stress: StressMode;
-  onSpeak: (t: string) => void;
 }
 
 const SIDE: Record<PointerItem['side'], string> = {
@@ -104,7 +103,7 @@ const SIDE: Record<PointerItem['side'], string> = {
   bottom: 'top-[5px] left-0 -translate-x-1/2 flex-col',
 };
 
-export function PointerLayer({ pointers, kb, langs, stress, onSpeak }: PointerLayerProps) {
+export function PointerLayer({ pointers, kb, langs, stress }: PointerLayerProps) {
   const sm: StressMode = stress === 'off' ? 'mark' : stress;
   return (
     <>
@@ -119,19 +118,13 @@ export function PointerLayer({ pointers, kb, langs, stress, onSpeak }: PointerLa
             />
             <div className={`absolute flex items-center ${SIDE[p.side]}`}>
               <span className={horizontal ? 'h-[2px] w-[clamp(14px,3cqw,40px)] bg-white/95 shadow' : 'h-[clamp(12px,2.6cqw,34px)] w-[2px] bg-white/95 shadow'} />
-              <button
-                  onClick={(e) => {
-                  e.stopPropagation();
-                  onSpeak(p.label);
-                }}
-                className={`on-dark anim-pop whitespace-nowrap rounded-full bg-slate-900/85 px-[0.9em] py-[0.35em] font-bold text-white shadow-xl backdrop-blur transition hover:bg-slate-900 ring-1 ring-white/20`}
+              <span
+                className="on-dark anim-pop inline-block whitespace-nowrap rounded-full bg-slate-900/85 px-[0.9em] py-[0.35em] font-bold text-white shadow-xl backdrop-blur ring-1 ring-white/20"
                 style={{ fontSize: 'clamp(10px,1.35cqw,16px)' }}
-                title="Нажмите, чтобы услышать"
               >
                 <Stressed text={p.label} mode={sm} />
                 {tr && <span className="font-medium text-sky-200"> · {tr}</span>}
-                <span className="ml-[0.35em] opacity-70">🔊</span>
-              </button>
+              </span>
             </div>
           </div>
         );
