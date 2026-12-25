@@ -84,17 +84,17 @@ export const DEFAULT_INTERACTIONS: Interaction[] = [
 
   /* ---------- graphic pointers ---------- */
   { id: 'p-barista', type: 'pointer', time: 8.8, duration: 4.0, x: 70, y: 62, label: 'бари́ста', tr: { en: 'barista', zh: '咖啡师' }, side: 'right' },
-  { id: 'p-guest', type: 'pointer', time: 11.6, duration: 4.4, x: 30, y: 50, label: 'посети́тель', tr: { en: 'customer', zh: '顾客' }, side: 'right' },
-  { id: 'p-menu', type: 'pointer', time: 17.0, duration: 5.6, x: 62, y: 22, label: 'меню́', tr: { en: 'menu', zh: '菜单' }, side: 'left' },
+  { id: 'p-guest', type: 'pointer', time: 11.6, duration: 4.4, x: 22, y: 52, label: 'посети́тель', tr: { en: 'customer', zh: '顾客' }, side: 'right' },
+  { id: 'p-menu', type: 'pointer', time: 17.0, duration: 5.6, x: 68, y: 12, label: 'меню́', tr: { en: 'menu', zh: '菜单' }, side: 'left' },
   { id: 'p-machine', type: 'pointer', time: 22.8, duration: 4.4, x: 40, y: 47, label: 'кофема́шина', tr: { en: 'coffee machine', zh: '咖啡机' }, side: 'right' },
-  { id: 'p-vitrine', type: 'pointer', time: 27.8, duration: 3.6, x: 88, y: 73, label: 'витри́на', tr: { en: 'display case', zh: '展示柜' }, side: 'left' },
+  { id: 'p-vitrine', type: 'pointer', time: 27.8, duration: 3.6, x: 87, y: 78, label: 'витри́на', tr: { en: 'display case', zh: '展示柜' }, side: 'left' },
   { id: 'p-croissant', type: 'pointer', time: 31.2, duration: 3.8, x: 84, y: 84, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
-  { id: 'p-receipt', type: 'pointer', time: 60.6, duration: 3.6, x: 67, y: 82, label: 'чек', tr: { en: 'receipt', zh: '小票' }, side: 'right' },
-  { id: 'p-card', type: 'pointer', time: 64.6, duration: 4.4, x: 46, y: 33, label: 'ка́рта', tr: { en: 'bank card', zh: '银行卡' }, side: 'top' },
-  { id: 'p-terminal', type: 'pointer', time: 67.6, duration: 4.0, x: 60, y: 62, label: 'терми́нал', tr: { en: 'card terminal', zh: '刷卡机' }, side: 'right' },
-  { id: 'p-cup', type: 'pointer', time: 72.3, duration: 4.4, x: 24, y: 60, label: 'ча́шка', tr: { en: 'cup', zh: '杯子' }, side: 'left' },
-  { id: 'p-croissant2', type: 'pointer', time: 73.4, duration: 4.6, x: 72, y: 55, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
-  { id: 'p-spoon', type: 'pointer', time: 77.0, duration: 4.4, x: 48, y: 76, label: 'ло́жка', tr: { en: 'spoon', zh: '勺子' }, side: 'right' },
+  { id: 'p-receipt', type: 'pointer', time: 60.6, duration: 3.6, x: 16, y: 66, label: 'чек', tr: { en: 'receipt', zh: '小票' }, side: 'right' },
+  { id: 'p-card', type: 'pointer', time: 64.6, duration: 4.4, x: 72, y: 44, label: 'ка́рта', tr: { en: 'bank card', zh: '银行卡' }, side: 'top' },
+  { id: 'p-terminal', type: 'pointer', time: 67.6, duration: 4.0, x: 57, y: 66, label: 'терми́нал', tr: { en: 'card terminal', zh: '刷卡机' }, side: 'right' },
+  { id: 'p-cup', type: 'pointer', time: 72.3, duration: 4.4, x: 29, y: 52, label: 'ча́шка', tr: { en: 'cup', zh: '杯子' }, side: 'left' },
+  { id: 'p-croissant2', type: 'pointer', time: 73.4, duration: 4.6, x: 70, y: 48, label: 'круасса́н', tr: { en: 'croissant', zh: '可颂' }, side: 'top' },
+  { id: 'p-spoon', type: 'pointer', time: 77.0, duration: 4.4, x: 52, y: 79, label: 'ло́жка', tr: { en: 'spoon', zh: '勺子' }, side: 'right' },
 
   /* ---------- buttons & links ---------- */
   { id: 'b-cases', type: 'button', time: 35.4, duration: 20.8, x: 72, y: 7, label: 'Табли́ца падеже́й', icon: '📋', action: { kind: 'resource', resource: 'cases', highlight: 'acc' } },
