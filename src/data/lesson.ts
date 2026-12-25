@@ -1,5 +1,4 @@
-import type { Chapter, Cue, Interaction, InteractionType, Scene, Speaker, Track } from '../types';
-import { uid } from '../lib/text';
+import type { Chapter, Cue, Interaction, Scene, Speaker, Track } from '../types';
 import imgInterior from '../assets/images/cafe-interior.jpg';
 import imgCounter from '../assets/images/counter.jpg';
 import imgPayment from '../assets/images/payment.jpg';
@@ -161,23 +160,3 @@ export const GLOSSARY: Record<string, [string, string]> = {
   заказать: ['to order', '点（餐）'], 'по-русски': ['in Russian', '用俄语'],
 };
 
-export function makeItem(type: InteractionType, t: number): Interaction {
-  switch (type) {
-    case 'question':
-      return {
-        id: uid('q'), type, time: t, kind: 'single',
-        prompt: 'Но́вый вопро́с?', promptTr: { en: 'New question?', zh: '新问题？' },
-        options: [
-          { id: uid('o'), text: 'Вариа́нт 1', correct: true },
-          { id: uid('o'), text: 'Вариа́нт 2', correct: false },
-        ],
-        explanation: '',
-      };
-    case 'hint':
-      return { id: uid('h'), type, time: t, duration: 5, word: 'сло́во', transcription: '[SLO-va]', tr: { en: 'word', zh: '词' }, emoji: '💡', corner: 'tr' };
-    case 'pointer':
-      return { id: uid('p'), type, time: t, duration: 5, x: 50, y: 45, label: 'предме́т', tr: { en: 'object', zh: '物品' }, side: 'right' };
-    case 'button':
-      return { id: uid('b'), type, time: t, duration: 6, x: 3, y: 12, label: 'Табли́ца падеже́й', icon: '📋', action: { kind: 'resource', resource: 'cases' } };
-  }
-}

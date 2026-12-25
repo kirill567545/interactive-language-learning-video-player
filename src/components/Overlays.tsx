@@ -1,9 +1,7 @@
-import { useRef } from 'react';
-import type { PointerEvent as RPointerEvent, RefObject } from 'react';
 import type { ButtonItem, HintItem, KB, LinkAction, PointerItem, SpeakerView, StressMode, TimedCue } from '../types';
 import { Stressed } from './Stressed';
-import { project, unproject } from './DemoScene';
-import { clamp, r1 } from '../lib/text';
+import { project } from './DemoScene';
+import { clamp } from '../lib/text';
 
 const pickTr = (tr: Record<string, string>, langs: string[]) => {
   const list = langs.map((l) => tr[l]).filter(Boolean);
@@ -18,9 +16,6 @@ interface HintLayerProps {
   langs: string[];
   stress: StressMode;
   onSpeak: (t: string) => void;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  editable: boolean;
 }
 
 const CORNER: Record<HintItem['corner'], string> = {
@@ -30,7 +25,7 @@ const CORNER: Record<HintItem['corner'], string> = {
   br: 'right-[2.2%] bottom-[22%] items-end',
 };
 
-export function HintLayer({ hints, time, langs, stress, onSpeak, selectedId, onSelect, editable }: HintLayerProps) {
+export function HintLayer({ hints, time, langs, stress, onSpeak }: HintLayerProps) {
   const corners: HintItem['corner'][] = ['tl', 'tr', 'bl', 'br'];
   const sm: StressMode = stress === 'off' ? 'mark' : stress;
   return (
@@ -45,12 +40,9 @@ export function HintLayer({ hints, time, langs, stress, onSpeak, selectedId, onS
               return (
                 <div
                   key={h.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (editable) onSelect(h.id);
-                  }}
+                  onClick={(e) => e.stopPropagation()}
                   className={`anim-slide-r pointer-events-auto w-[clamp(148px,30cqw,330px)] overflow-hidden rounded-[clamp(10px,1.4cqw,18px)] bg-white/95 text-slate-800 shadow-2xl backdrop-blur ${
-                    selectedId === h.id ? 'ring-4 ring-amber-400' : 'ring-1 ring-black/5'
+                    'ring-1 ring-black/5'
                   }`}
                   style={{ fontSize: 'clamp(10px, 1.35cqw, 16px)' }}
                 >
@@ -103,11 +95,6 @@ interface PointerLayerProps {
   langs: string[];
   stress: StressMode;
   onSpeak: (t: string) => void;
-  editable: boolean;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onMove: (id: string, x: number, y: number) => void;
-  frameRef: RefObject<HTMLDivElement | null>;
 }
 
 const SIDE: Record<PointerItem['side'], string> = {
@@ -117,26 +104,7 @@ const SIDE: Record<PointerItem['side'], string> = {
   bottom: 'top-[5px] left-0 -translate-x-1/2 flex-col',
 };
 
-export function PointerLayer({ pointers, kb, langs, stress, onSpeak, editable, selectedId, onSelect, onMove, frameRef }: PointerLayerProps) {
-  const startDrag = (e: RPointerEvent, p: PointerItem) => {
-    if (!editable || !frameRef.current) return;
-    e.preventDefault();
-    e.stopPropagation();
-    onSelect(p.id);
-    const rect = frameRef.current.getBoundingClientRect();
-    const move = (ev: PointerEvent) => {
-      const X = clamp(((ev.clientX - rect.left) / rect.width) * 100, 0, 100);
-      const Y = clamp(((ev.clientY - rect.top) / rect.height) * 100, 0, 100);
-      const u = unproject(kb, X, Y);
-      onMove(p.id, r1(clamp(u.x, 0, 100)), r1(clamp(u.y, 0, 100)));
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-  };
+export function PointerLayer({ pointers, kb, langs, stress, onSpeak }: PointerLayerProps) {
   const sm: StressMode = stress === 'off' ? 'mark' : stress;
   return (
     <>
@@ -147,22 +115,16 @@ export function PointerLayer({ pointers, kb, langs, stress, onSpeak, editable, s
         return (
           <div key={p.id} className="absolute h-0 w-0" style={{ left: `${P.x}%`, top: `${P.y}%` }}>
             <span
-              onPointerDown={(e) => startDrag(e, p)}
-              className={`ping-ring absolute block h-[clamp(10px,1.5cqw,18px)] w-[clamp(10px,1.5cqw,18px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 shadow-[0_0_0_3px_rgba(255,255,255,.95)] ${
-                editable ? 'cursor-move touch-none' : ''
-              }`}
+              className={`ping-ring absolute block h-[clamp(10px,1.5cqw,18px)] w-[clamp(10px,1.5cqw,18px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 shadow-[0_0_0_3px_rgba(255,255,255,.95)] `}
             />
             <div className={`absolute flex items-center ${SIDE[p.side]}`}>
               <span className={horizontal ? 'h-[2px] w-[clamp(14px,3cqw,40px)] bg-white/95 shadow' : 'h-[clamp(12px,2.6cqw,34px)] w-[2px] bg-white/95 shadow'} />
               <button
-                onPointerDown={(e) => startDrag(e, p)}
-                onClick={(e) => {
+                  onClick={(e) => {
                   e.stopPropagation();
                   onSpeak(p.label);
                 }}
-                className={`on-dark anim-pop whitespace-nowrap rounded-full bg-slate-900/85 px-[0.9em] py-[0.35em] font-bold text-white shadow-xl backdrop-blur transition hover:bg-slate-900 ${
-                  selectedId === p.id ? 'ring-4 ring-sky-400' : 'ring-1 ring-white/20'
-                } ${editable ? 'cursor-move touch-none' : ''}`}
+                className={`on-dark anim-pop whitespace-nowrap rounded-full bg-slate-900/85 px-[0.9em] py-[0.35em] font-bold text-white shadow-xl backdrop-blur transition hover:bg-slate-900 ring-1 ring-white/20`}
                 style={{ fontSize: 'clamp(10px,1.35cqw,16px)' }}
                 title="Нажмите, чтобы услышать"
               >
@@ -184,55 +146,19 @@ interface ButtonLayerProps {
   buttons: ButtonItem[];
   stress: StressMode;
   onAction: (a: LinkAction) => void;
-  editable: boolean;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onMove: (id: string, x: number, y: number) => void;
-  frameRef: RefObject<HTMLDivElement | null>;
 }
 
-export function ButtonLayer({ buttons, stress, onAction, editable, selectedId, onSelect, onMove, frameRef }: ButtonLayerProps) {
-  const suppress = useRef(false);
-  const down = (e: RPointerEvent, b: ButtonItem) => {
-    if (!editable || !frameRef.current) return;
-    e.stopPropagation();
-    onSelect(b.id);
-    const rect = frameRef.current.getBoundingClientRect();
-    const sx = e.clientX;
-    const sy = e.clientY;
-    let moved = false;
-    const move = (ev: PointerEvent) => {
-      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 4) moved = true;
-      if (!moved) return;
-      const dx = ((ev.clientX - sx) / rect.width) * 100;
-      const dy = ((ev.clientY - sy) / rect.height) * 100;
-      onMove(b.id, r1(clamp(b.x + dx, 0, 92)), r1(clamp(b.y + dy, 0, 92)));
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      if (moved) suppress.current = true;
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-  };
+export function ButtonLayer({ buttons, stress, onAction }: ButtonLayerProps) {
   return (
     <>
       {buttons.map((b) => (
         <button
           key={b.id}
-          onPointerDown={(e) => down(e, b)}
           onClick={(e) => {
             e.stopPropagation();
-            if (suppress.current) {
-              suppress.current = false;
-              return;
-            }
             onAction(b.action);
           }}
-          className={`anim-pop absolute flex items-center gap-[0.5em] whitespace-nowrap rounded-full bg-white/95 px-[1em] py-[0.5em] font-bold text-slate-900 shadow-xl transition hover:scale-105 hover:bg-white ${
-            selectedId === b.id ? 'ring-4 ring-violet-400' : 'ring-2 ring-violet-400/60'
-          } ${editable ? 'cursor-move touch-none' : ''}`}
+          className={`anim-pop absolute flex items-center gap-[0.5em] whitespace-nowrap rounded-full bg-white/95 px-[1em] py-[0.5em] font-bold text-slate-900 shadow-xl transition hover:scale-105 hover:bg-white ring-2 ring-violet-400/60`}
           style={{ left: `${b.x}%`, top: `${b.y}%`, fontSize: 'clamp(10px,1.4cqw,16px)' }}
         >
           <span>{b.icon ?? '🔗'}</span>
