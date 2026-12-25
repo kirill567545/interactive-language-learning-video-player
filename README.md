@@ -29,7 +29,7 @@
 ```bash
 npm install
 npm run dev        # разработка: http://localhost:5173
-npm test           # автотесты (Vitest, 38 тестов)
+npm test           # автотесты (Vitest, 40 тестов)
 npm run build      # продакшн-сборка в dist/index.html (один файл!)
 npm run preview    # локальный просмотр собранного файла
 ```
@@ -125,7 +125,7 @@ scripts/                  — проверка и нормализация гр�
 ## Тесты
 
 ```bash
-npm test          # 38 тестов
+npm test          # 40 тестов
 npm run typecheck # tsc --noEmit
 npm run build     # typecheck + production build
 ```

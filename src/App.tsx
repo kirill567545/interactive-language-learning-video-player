@@ -35,11 +35,15 @@ import { SubtitleManager } from './components/SubtitleManager';
 import { Editor } from './components/Editor';
 import { FeaturesSection, Footer, Header, LessonHeader, StartOverlay, TeacherHint } from './components/Page';
 
+/* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
+   lesson structure changes (e.g. q-case became an inline board question at
+   0:44). Otherwise a returning student's browser keeps the OLD saved lesson
+   and OLD answers — and the player would not pause on the exercise. */
 const LS = {
-  lesson: 'slovo-lesson-v1',
+  lesson: 'slovo-lesson-v2',
   tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
-  answers: 'slovo-answers-v1',
+  answers: 'slovo-answers-v2',
   stars: 'slovo-stars-v1',
 };
 
@@ -94,6 +98,10 @@ export default function App() {
   const [maxWatched, setMaxWatched] = useState(0);
   const [idle, setIdle] = useState(false);
 
+  useEffect(() => {
+    localStorage.removeItem('slovo-lesson-v1');
+    sessionStorage.removeItem('slovo-answers-v1');
+  }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
   useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
   useEffect(() => saveJSON(LS.settings, settings), [settings]);

@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import App from "../src/App";
+import { DEFAULT_CHAPTERS, DEFAULT_INTERACTIONS } from "../src/data/lesson";
 
 /** Text content with stress marks removed (options/cues are printed with а́). */
 const plain = (s: string | null | undefined) => (s ?? "").replace(/́/g, "").trim();
@@ -69,6 +70,49 @@ describe("App — grammar-board question pauses the video on the board itself (0
     fireEvent.click(chip("чаю"));
     fireEvent.click(screen.getByRole("button", { name: "Проверить" }));
     expect(plain(container.textContent)).toContain("Верно!");
+  });
+});
+
+describe("App — natural playback itself pauses at the board question", () => {
+  it("stops at 0:44 on the board when played through (no marker click)", async () => {
+    const { container } = render(<App />);
+    // jump to a word just before the question (cue 11, Диктор: «А как правильно…»)
+    const row = container.querySelector<HTMLElement>('[data-cue="11"]');
+    const word = [...row!.querySelectorAll("span")].find(
+      (el) => el.className.includes("group/w") && plain(el.textContent).includes("хочу"),
+    )!;
+    fireEvent.click(word); // seek + play from ~43s, question stop is at 44.5
+    // the player must pause on its own at the stop and wait on the board
+    await vi.waitFor(
+      () => {
+        expect(screen.getByRole("button", { name: "Проверить" })).toBeTruthy();
+      },
+      { timeout: 6000 },
+    );
+    expect(screen.queryByRole("dialog", { name: "Вопрос" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Смотреть/ })).toBeTruthy(); // paused
+  }, 12000);
+});
+
+describe("App — stale saved lesson from an older version does not break the pause", () => {
+  it("ignores v1 storage (old 0:45 overlay question, already answered) and loads the board defaults", () => {
+    const stale = {
+      chapters: DEFAULT_CHAPTERS,
+      interactions: DEFAULT_INTERACTIONS.map((i) =>
+        i.id === "q-case" && i.type === "question" ? { ...i, time: 45, inlineBoard: undefined } : i,
+      ),
+    };
+    localStorage.setItem("slovo-lesson-v1", JSON.stringify(stale));
+    sessionStorage.setItem("slovo-answers-v1", JSON.stringify({ "q-case": { correct: true, attempts: 1 } }));
+
+    const { container } = render(<App />);
+
+    expect(localStorage.getItem("slovo-lesson-v1")).toBeNull();
+    expect(container.querySelector('button[title="Вопрос · 0:45"]')).toBeNull();
+    const marker = container.querySelector<HTMLButtonElement>('button[title="Вопрос · 0:44"]');
+    expect(marker).toBeTruthy();
+    fireEvent.click(marker!);
+    expect(screen.getByRole("button", { name: "Проверить" })).toBeTruthy();
   });
 });
 
