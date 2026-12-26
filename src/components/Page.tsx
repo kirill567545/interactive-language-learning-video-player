@@ -11,7 +11,6 @@ interface LessonHeaderProps {
   trackOptions: Track[];
   trIds: string[];
   toggleTr: (id: string) => void;
-  onOpenSubs: () => void;
 }
 
 export function LessonHeader(p: LessonHeaderProps) {
@@ -63,9 +62,6 @@ export function LessonHeader(p: LessonHeaderProps) {
                   {t.label}
                 </button>
               ))}
-              <button onClick={p.onOpenSubs} className="rounded-full px-2.5 py-1 text-xs font-bold text-indigo-600 ring-1 ring-indigo-200 hover:bg-indigo-50" title="Загрузить .srt/.vtt">
-                + файл
-              </button>
             </div>
           </div>
         </div>
@@ -102,7 +98,7 @@ const FEATURES = [
   { icon: '💡', title: 'Подсказки и указатели', text: 'Карточки слов с ударением и транскрипцией, графические указатели на предметы в кадре; озвучка по клику — у карточек слов.', at: 8.2, color: 'bg-amber-50 ring-amber-200' },
   { icon: '🔗', title: 'Кнопки и ссылки', text: 'Переход к таблице падежей, числам, словарю урока или к нужному моменту видео.', at: 38.6, color: 'bg-violet-50 ring-violet-200' },
   { icon: '📑', title: 'Интерактивное оглавление', text: 'Главы на таймлайне и в списке, прогресс по каждой главе, переход в один клик.', at: 35.2, color: 'bg-indigo-50 ring-indigo-200' },
-  { icon: '📝', title: 'Автотранскрипт и субтитры', text: 'Синхронная подсветка слов, клик по слову — переход к секунде. Загрузка .srt/.vtt с переводом.', at: 11.2, color: 'bg-emerald-50 ring-emerald-200' },
+  { icon: '📝', title: 'Автотранскрипт и субтитры', text: 'Синхронная подсветка слов, клик по слову — переход к секунде.', at: 11.2, color: 'bg-emerald-50 ring-emerald-200' },
 ];
 
 export function FeaturesSection({ onShow }: { onShow: (t: number) => void }) {

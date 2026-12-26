@@ -27,6 +27,7 @@ describe("App — lesson page smoke test", () => {
     expect(screen.queryByRole("link", { name: "Курсы" })).toBeNull();
     expect(screen.queryByText(/Вы преподаватель/)).toBeNull();
     expect(screen.queryByText(/Демо-видео: иллюстрации/)).toBeNull();
+    expect(screen.queryByText(/\.srt \/ \.vtt/)).toBeNull();
     // dialogue line from the transcript (cue 3, Том) — words are separate spans
     const row = container.querySelector('[data-cue="3"]');
     expect(plain(row?.textContent)).toContain("Мне,");
