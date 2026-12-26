@@ -152,3 +152,50 @@ describe("App — clicking a word in the transcript seeks the video to it", () =
     expect(container.querySelectorAll(".bg-amber-300").length).toBeGreaterThan(0);
   });
 });
+
+describe("App — video file source and uploaded subtitles", () => {
+  it("has no Okko button and falls back to the demo lesson for a saved okko source", () => {
+    localStorage.setItem(
+      "slovo-source-v1",
+      JSON.stringify({ kind: "okko", name: "Okko", url: "https://okko.example/embed/123" }),
+    );
+    const { container } = render(<App />);
+    expect(screen.queryByRole("button", { name: "Okko" })).toBeNull();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("button", { name: /Демо «В кафе»/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Видеофайл" })).toBeTruthy();
+  });
+
+  it("switches to a video file by URL and offers subtitle connection", () => {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Видеофайл" }));
+    expect(screen.getByRole("button", { name: /Выбрать видеофайл/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Подключить субтитры/ })).toBeTruthy();
+    const input = screen.getByPlaceholderText(/вставьте URL видеофайла/);
+    fireEvent.change(input, { target: { value: "https://example.com/lesson.mp4" } });
+    fireEvent.blur(input);
+    const video = container.querySelector<HTMLVideoElement>("video");
+    expect(video?.getAttribute("src")).toBe("https://example.com/lesson.mp4");
+  });
+
+  it("studies uploaded .srt subtitles and highlights the spoken word in video mode", async () => {
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Видеофайл" }));
+    const srt =
+      "1\n00:00:01,000 --> 00:00:05,000\nПривет мир это тест\n\n2\n00:00:06,000 --> 00:00:09,000\nВторой cue текст\n";
+    const file = new File([srt], "lesson.ru.srt", { type: "text/plain" });
+    fireEvent.change(screen.getByLabelText("Файл субтитров"), { target: { files: [file] } });
+    expect((await screen.findAllByText(/2 реплик/)).length).toBeGreaterThan(0);
+
+    // transcript now shows the uploaded cues instead of the demo dialogue
+    const row = container.querySelector<HTMLElement>('[data-cue="0"]')!;
+    expect(row, "uploaded cue row").toBeTruthy();
+    expect(plain(row.textContent)).toContain("Привет");
+    const word = [...row.querySelectorAll("span")].find(
+      (s) => s.className.includes("group/w") && plain(s.textContent).startsWith("мир"),
+    )!;
+    expect(word, "word «мир»").toBeTruthy();
+    fireEvent.click(word); // seek to the word — it becomes the highlighted spoken word
+    expect(container.querySelectorAll(".bg-amber-300").length).toBeGreaterThan(0);
+  });
+});

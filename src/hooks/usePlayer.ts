@@ -177,7 +177,13 @@ export function usePlayer(o: Options) {
       const nt = Math.max(0, Math.min(d, t));
       timeRef.current = nt;
       setTime(nt);
-      if (kind === 'video' && videoRef.current) videoRef.current.currentTime = nt;
+      if (kind === 'video' && videoRef.current) {
+        try {
+          videoRef.current.currentTime = nt;
+        } catch {
+          /* jsdom / not ready yet — the clock keeps the requested time */
+        }
+      }
     },
     [kind, videoRef],
   );

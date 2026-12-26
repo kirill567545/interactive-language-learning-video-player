@@ -9,6 +9,7 @@ import type {
   QuestionItem,
   ResourceId,
   Settings,
+  Source,
   SpeakerView,
   Track,
   VocabEntry,
@@ -20,6 +21,7 @@ import { cueAudioUrl, findCueAudioForText } from './lib/cueAudio';
 import { loadJSON, saveJSON } from './lib/storage';
 import { clamp, stripStress } from './lib/text';
 import { DemoScene, sceneTransformAt } from './components/DemoScene';
+import { SourcePicker } from './components/SourcePicker';
 import { ButtonLayer, HintLayer, PointerLayer, SubtitleOverlay } from './components/Overlays';
 import { Controls } from './components/Controls';
 import { QuestionOverlay } from './components/QuestionOverlay';
@@ -97,6 +99,43 @@ export default function App() {
       ? reconcileLesson(sanitizeLesson(saved))
       : { chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS };
   });
+
+  /* ---------------- source (demo lesson / video file) ---------------- */
+  const [source, setSource] = useState<Source>(() => {
+    const saved = loadJSON<Source>('slovo-source-v1');
+    if (saved?.kind === 'video') {
+      // blob: object URLs of locally picked files do not survive a reload
+      return saved.url.startsWith('blob:') ? { ...saved, url: '' } : saved;
+    }
+    return { kind: 'demo' };
+  });
+  const isDemo = source.kind === 'demo';
+  const isVideo = source.kind === 'video';
+  useEffect(() => {
+    // never persist blob: URLs — they are only valid for the current page session
+    const toSave =
+      source.kind === 'video' && source.url.startsWith('blob:') ? { ...source, url: '' } : source;
+    saveJSON('slovo-source-v1', toSave);
+  }, [source]);
+
+  /* Subtitle track uploaded by the user (.srt/.vtt). In video mode it becomes
+     the main track: the player studies its cue timings, splits cues into words
+     and highlights the word being spoken. Persisted in localStorage. */
+  const [uploadedTrack, setUploadedTrack] = useState<Track | null>(() => {
+    const saved = loadJSON<Track>('slovo-uploaded-subs-v1');
+    if (!saved || !Array.isArray(saved.cues)) return null;
+    const cues = saved.cues.filter(
+      (c) => c && Number.isFinite(c.start) && Number.isFinite(c.end) && typeof c.text === 'string',
+    );
+    return cues.length
+      ? { ...saved, id: 'upload-main', source: 'upload' as const, cues }
+      : null;
+  });
+  useEffect(() => {
+    if (uploadedTrack) saveJSON('slovo-uploaded-subs-v1', uploadedTrack);
+    else localStorage.removeItem('slovo-uploaded-subs-v1');
+  }, [uploadedTrack]);
+  const useUploadedSubs = isVideo && !!uploadedTrack;
   const [settings, setSettingsState] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...(loadJSON<Partial<Settings>>(LS.settings) ?? {}) }));
   const setSettings = useCallback((fn: (s: Settings) => Settings) => setSettingsState(fn), []);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => {
@@ -146,9 +185,22 @@ export default function App() {
 
   /* ---------------- tracks ---------------- */
   const tracks = BUILTIN_TRACKS;
-  const mainTrack = tracks.find((t) => t.id === settings.mainTrackId) ?? tracks[0];
+  const builtinMainTrack = tracks.find((t) => t.id === settings.mainTrackId) ?? tracks[0];
+  // In video mode with an uploaded subtitle file, the uploaded track is the
+  // main one — its cues (with per-word timings) drive the overlay + transcript.
+  const mainTrack = useUploadedSubs && uploadedTrack ? uploadedTrack : builtinMainTrack;
   const cues = useMemo(() => mainTrack.cues.map(timeWords), [mainTrack]);
-  const trackOptions = useMemo(() => tracks.filter((t) => t.id !== mainTrack.id), [tracks, mainTrack]);
+  const trackOptions = useMemo(
+    () => (useUploadedSubs ? [] : tracks.filter((t) => t.id !== mainTrack.id)),
+    [tracks, mainTrack, useUploadedSubs],
+  );
+  const onUploadedTrack = useCallback(
+    (t: Track | null) => {
+      setUploadedTrack(t);
+      if (t) toast(`💬 Субтитры подключены: ${t.cues.length} реплик — произносимое слово будет подсвечиваться`);
+    },
+    [toast],
+  );
   const trTracks = useMemo(
     () => settings.trIds.map((id) => trackOptions.find((t) => t.id === id)).filter((t): t is Track => !!t),
     [settings.trIds, trackOptions],
@@ -192,18 +244,31 @@ export default function App() {
   const activeQRef = useRef<string | null>(activeQId);
   activeQRef.current = activeQId;
 
-  const getStops = useCallback(() => questionsRef.current.filter((q) => !answersRef.current[q.id]).map((q) => q.time), []);
-  const onStop = useCallback((t: number) => {
-    const q = questionsRef.current.find((x) => Math.abs(x.time - t) < 0.05 && !answersRef.current[x.id]);
-    if (!q) return;
-    setActiveQId(q.id);
-  }, []);
-  const onEnded = useCallback(() => setShowResults(true), []);
+  const getStops = useCallback(
+    () => (source.kind === 'demo' ? questionsRef.current.filter((q) => !answersRef.current[q.id]).map((q) => q.time) : []),
+    [source.kind],
+  );
+  const onStop = useCallback(
+    (t: number) => {
+      if (source.kind !== 'demo') return;
+      const q = questionsRef.current.find((x) => Math.abs(x.time - t) < 0.05 && !answersRef.current[x.id]);
+      if (!q) return;
+      setActiveQId(q.id);
+    },
+    [source.kind],
+  );
+  const onEnded = useCallback(() => {
+    if (source.kind === 'demo') setShowResults(true);
+  }, [source.kind]);
+
+  const playerKind: 'demo' | 'video' = source.kind;
+  const sourceKey = source.kind === 'demo' ? 'demo' : `${source.kind}:${source.url}`;
+  const demoDuration = source.kind === 'demo' ? DEMO_DURATION : 0;
 
   const player = usePlayer({
-    kind: 'demo',
-    sourceKey: 'demo',
-    demoDuration: DEMO_DURATION,
+    kind: playerKind,
+    sourceKey,
+    demoDuration,
     videoRef,
     getStops,
     onStop,
@@ -295,6 +360,7 @@ export default function App() {
     return i;
   };
   const prevChapter = () => {
+    if (isVideo) return; // demo chapters do not apply to an uploaded video file
     const t = timeRef.current;
     const i = chapterIdx(t);
     const ch = data.chapters[i];
@@ -302,6 +368,7 @@ export default function App() {
     seek(t - ch.time > 2 || i === 0 ? ch.time : data.chapters[i - 1].time);
   };
   const nextChapter = () => {
+    if (isVideo) return;
     const i = chapterIdx(timeRef.current);
     if (i < data.chapters.length - 1) seek(data.chapters[i + 1].time);
   };
@@ -366,7 +433,7 @@ export default function App() {
       return;
     }
     const c = cues[activeCue];
-    const url = mainTrack.id === 'ru' ? cueAudioUrl(c.id) : undefined;
+    const url = isDemo && mainTrack.id === 'ru' ? cueAudioUrl(c.id) : undefined;
     if (!url) {
       stopCueAudio();
       return;
@@ -402,7 +469,7 @@ export default function App() {
     } catch {
       /* autoplay restrictions / jsdom — subtitles carry on silently */
     }
-  }, [playing, activeCue, seekGen, cues, mainTrack.id, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
+  }, [playing, activeCue, seekGen, cues, mainTrack.id, isDemo, player.muted, player.rate, player.volume, timeRef, getCueAudio, stopCueAudio]);
 
   /* 🔊 buttons: pronounce a word with the character's recorded voice
      (the dialogue segment containing it) instead of browser TTS. */
@@ -655,6 +722,12 @@ export default function App() {
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-5">
+            <SourcePicker
+              source={source}
+              onChange={setSource}
+              subtitleTrack={uploadedTrack}
+              onSubtitleTrack={onUploadedTrack}
+            />
             {/* ---------- PLAYER ---------- */}
             <div
               ref={rootRef}
@@ -671,7 +744,23 @@ export default function App() {
                   isFs ? 'max-h-screen max-w-[calc(100vh*16/9)]' : 'rounded-3xl shadow-2xl shadow-slate-900/25 ring-1 ring-black/10'
                 } ${controlsVisible ? '' : 'cursor-none'}`}
               >
-                <DemoScene scenes={SCENES} time={time} stress={settings.stress} />
+                {source.kind === 'video' ? (
+                  source.url ? (
+                    <video
+                      ref={videoRef}
+                      src={source.url}
+                      className="absolute inset-0 h-full w-full bg-black object-contain"
+                      playsInline
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black px-6 text-center text-sm text-white/60">
+                      Выберите видеофайл кнопкой «🎬 Выбрать видеофайл» или вставьте его URL в поле «Источник» выше,
+                      затем подключите к нему субтитры.
+                    </div>
+                  )
+                ) : (
+                  <DemoScene scenes={SCENES} time={time} stress={settings.stress} />
+                )}
                 <div
                   className="absolute inset-0"
                   onClick={() => {
@@ -683,46 +772,56 @@ export default function App() {
                   }}
                   onDoubleClick={toggleFs}
                 />
-                <PointerLayer
-                  pointers={pointers.filter(inWin)}
-                  kb={kb}
-                  langs={langs}
-                  stress={settings.stress}
-                />
-                <ButtonLayer
-                  buttons={buttons.filter(inWin)}
-                  stress={settings.stress}
-                  onAction={runAction}
-                />
-                <HintLayer
-                  hints={hints.filter(inWin)}
-                  time={time}
-                  langs={langs}
-                  stress={settings.stress}
-                  onSpeak={speakWord}
-                />
-                <SubtitleOverlay
-                  cue={activeCue >= 0 ? cues[activeCue] : null}
-                  wordIdx={activeWord}
-                  trTexts={subTr}
-                  showRu={settings.showRu}
-                  showTr={settings.showTr}
-                  stress={settings.stress}
-                  size={settings.subSize}
-                  lifted={controlsVisible}
-                  speaker={activeCue >= 0 ? speakerOf(cues[activeCue].speaker) : undefined}
-                  onWord={seekPlay}
-                />
-                {time < 0.05 && !playing && !activeQ && <StartOverlay onPlay={togglePlay} duration={duration} questions={questions.length} />}
+                {isDemo && (
+                  <>
+                    <PointerLayer
+                      pointers={pointers.filter(inWin)}
+                      kb={kb}
+                      langs={langs}
+                      stress={settings.stress}
+                    />
+                    <ButtonLayer
+                      buttons={buttons.filter(inWin)}
+                      stress={settings.stress}
+                      onAction={runAction}
+                    />
+                    <HintLayer
+                      hints={hints.filter(inWin)}
+                      time={time}
+                      langs={langs}
+                      stress={settings.stress}
+                      onSpeak={speakWord}
+                    />
+                  </>
+                )}
+                {/* Subtitles over the frame: demo lesson, or video file with an
+                    uploaded subtitle track (pronounced word is highlighted). */}
+                {(isDemo || useUploadedSubs) && (
+                  <SubtitleOverlay
+                    cue={activeCue >= 0 ? cues[activeCue] : null}
+                    wordIdx={activeWord}
+                    trTexts={subTr}
+                    showRu={settings.showRu}
+                    showTr={settings.showTr}
+                    stress={settings.stress}
+                    size={settings.subSize}
+                    lifted={controlsVisible}
+                    speaker={activeCue >= 0 ? speakerOf(cues[activeCue].speaker) : undefined}
+                    onWord={seekPlay}
+                  />
+                )}
+                {isDemo && time < 0.05 && !playing && !activeQ && (
+                  <StartOverlay onPlay={togglePlay} duration={duration} questions={questions.length} />
+                )}
                 <Controls
                   visible={controlsVisible}
                   time={time}
                   duration={duration}
                   playing={playing}
-                  chapters={data.chapters}
-                  markers={data.interactions}
+                  chapters={isVideo ? [] : data.chapters}
+                  markers={isVideo ? [] : data.interactions}
                   answers={answers}
-                  chapterTitle={chapterTitle}
+                  chapterTitle={isVideo ? '' : chapterTitle}
                   rate={player.rate}
                   volume={player.volume}
                   muted={player.muted}
@@ -744,14 +843,14 @@ export default function App() {
                     mute: player.setMuted,
                     fullscreen: toggleFs,
                     marker: (m) => {
-                      if (m.type === 'question') openQuestion(m);
+                      if (isDemo && m.type === 'question') openQuestion(m);
                       else seek(Math.max(0, m.time - 0.3), { play: true });
                     },
                   }}
                 />
               </div>
 
-              {activeQ && (
+              {isDemo && activeQ && (
                 <QuestionOverlay
                   key={activeQ.id}
                   q={activeQ}
@@ -767,7 +866,7 @@ export default function App() {
                   onSpeak={speakWord}
                 />
               )}
-              {showResults && !activeQ && (
+              {isDemo && showResults && !activeQ && (
                 <ResultsOverlay
                   questions={questions}
                   answers={answers}
@@ -808,23 +907,35 @@ export default function App() {
             </div>
 
             <div className="h-[560px] sm:h-[520px]">
-              <Transcript
-                cues={cues}
-                chapters={data.chapters}
-                trCols={trCols}
-                activeCue={activeCue}
-                activeWord={activeWord}
-                stress={settings.stress}
-                showTr={settings.showTrTranscript}
-                setShowTr={setShowTrTranscript}
-                autoScroll={settings.autoScroll}
-                setAutoScroll={setAutoScroll}
-                speakerOf={speakerOf}
-                langs={langs}
-                onSeek={seekPlay}
-                loopCueId={loopCueId}
-                onLoop={toggleLoop}
-              />
+              {isVideo && !uploadedTrack ? (
+                <section className="flex h-full flex-col items-center justify-center gap-3 rounded-3xl bg-white px-8 text-center shadow-sm ring-1 ring-slate-200">
+                  <div className="text-4xl">💬</div>
+                  <h2 className="font-display text-lg font-semibold text-slate-900">Подключите субтитры к видео</h2>
+                  <p className="max-w-md text-sm leading-relaxed text-slate-500">
+                    Нажмите кнопку <b>«Подключить субтитры»</b> в блоке «Источник» выше и выберите файл{' '}
+                    <b>.srt</b> или <b>.vtt</b>. Программа разберёт реплики на слова, рассчитает тайминг каждого слова
+                    и будет подсвечивать произносимое слово в субтитрах поверх видео и здесь, в транскрипте.
+                  </p>
+                </section>
+              ) : (
+                <Transcript
+                  cues={cues}
+                  chapters={useUploadedSubs ? [] : data.chapters}
+                  trCols={trCols}
+                  activeCue={activeCue}
+                  activeWord={activeWord}
+                  stress={settings.stress}
+                  showTr={settings.showTrTranscript}
+                  setShowTr={setShowTrTranscript}
+                  autoScroll={settings.autoScroll}
+                  setAutoScroll={setAutoScroll}
+                  speakerOf={speakerOf}
+                  langs={langs}
+                  onSeek={seekPlay}
+                  loopCueId={loopCueId}
+                  onLoop={toggleLoop}
+                />
+              )}
             </div>
           </div>
 

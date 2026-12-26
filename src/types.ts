@@ -163,7 +163,14 @@ export interface Scene {
   to: KB;
 }
 
-export type Source = { kind: 'demo' } | { kind: 'video'; url: string; name: string };
+/** Self-hosted video file (school owns a licensed copy): remote URL or a local file picked in the browser. */
+export interface VideoSource {
+  kind: 'video';
+  url: string;
+  name: string;
+}
+export type Source = { kind: 'demo' } | VideoSource;
+export type SourceKind = Source['kind'];
 
 export interface VocabEntry {
   id: string;
