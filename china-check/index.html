@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Проверка доступности из Китая — China reachability test</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff4d6d'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EB%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <span class="badge">Bunny CDN · China test</span>
+      <h1>Проверка доступности из Китая</h1>
+      <p class="sub">中国大陆访问测试 · Mainland China reachability test</p>
+      <p class="lead">
+        Эта страница специально сделана для проверки: открывается ли сайт из материкового
+        Китая и с какой скоростью. Если вы видите этот текст и картинку ниже — HTML
+        загрузился. Тесты ниже дозабирают CSS, JS, картинку и файлы разного размера
+        <strong>с того же домена</strong> и показывают время каждой загрузки.
+      </p>
+    </header>
+
+    <section class="card">
+      <div class="row between">
+        <h2>Статус</h2>
+        <span id="status" class="pill pill-wait">Проверяю…</span>
+      </div>
+      <dl class="meta">
+        <div><dt>Адрес страницы</dt><dd id="meta-url">—</dd></div>
+        <div><dt>Время проверки</dt><dd id="meta-time">—</dd></div>
+        <div><dt>Язык браузера</dt><dd id="meta-lang">—</dd></div>
+        <div><dt>Часовой пояс</dt><dd id="meta-tz">—</dd></div>
+        <div><dt>Соединение</dt><dd id="meta-conn">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Время загрузки страницы</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Этап</th><th>Время</th><th>Комментарий</th></tr></thead>
+          <tbody id="timing-body">
+            <tr><td colspan="3" class="muted">Собираю после загрузки страницы…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Файлы страницы</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Файл</th><th>Размер (с сети)</th><th>Время</th><th>Итог</th></tr></thead>
+          <tbody id="resources-body">
+            <tr><td colspan="4" class="muted">Собираю после загрузки страницы…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="shot">
+        <img src="assets/test-image.svg" alt="Тестовая картинка Bunny CDN" width="1200" height="400" />
+        <figcaption>Если картинка не видна — файл из папки assets не загрузился.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <h2>Скорость скачивания</h2>
+        <button id="rerun" type="button">Проверить ещё раз</button>
+      </div>
+      <p class="muted">Браузер скачивает тестовые файлы целиком и измеряет время и скорость. Первый запуск — автоматически.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Файл</th><th>Размер</th><th>Время</th><th>Скорость</th><th>Итог</th></tr></thead>
+          <tbody id="probe-body">
+            <tr data-probe="256"><td>probe-256kb.txt</td><td>256 КБ</td><td colspan="3" class="muted">Ожидание…</td></tr>
+            <tr data-probe="1024"><td>probe-1mb.txt</td><td>1 МБ</td><td colspan="3" class="muted">Ожидание…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row between">
+        <h2>Отчёт для отправки</h2>
+        <button id="copy" type="button">Копировать отчёт</button>
+      </div>
+      <p class="muted">Откройте эту страницу с настоящего устройства в Китае (без VPN), дождитесь таблицы скорости и отправьте этот текст.</p>
+      <pre id="report">Собираю…</pre>
+    </section>
+
+    <footer class="muted small">
+      Все файлы этой страницы лежат на том же хостинге — внешних шрифтов, скриптов и аналитики нет,
+      поэтому результат показывает доступность именно этого домена.
+    </footer>
+  </main>
+  <script src="assets/app.js"></script>
+</body>
+</html>
