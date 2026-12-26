@@ -34,7 +34,6 @@ interface ControlsProps {
     mute(m: boolean): void;
     fullscreen(): void;
     marker(i: Interaction): void;
-    openSubs(): void;
   };
 }
 
@@ -194,15 +193,6 @@ export function Controls(p: ControlsProps) {
               <Toggle on={s.noSkip} set={(v) => setSettings((st) => ({ ...st, noSkip: v }))} />
             </Row>
           </div>
-          <button
-            onClick={() => {
-              p.setMenu(null);
-              p.on.openSubs();
-            }}
-            className="mt-3 w-full rounded-lg bg-white/10 py-2 text-sm font-bold transition hover:bg-white/20"
-          >
-            ⤒ Загрузить .srt / .vtt
-          </button>
         </Menu>
       )}
     </div>

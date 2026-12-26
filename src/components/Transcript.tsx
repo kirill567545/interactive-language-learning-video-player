@@ -20,7 +20,6 @@ interface Props {
   onSeek: (t: number) => void;
   loopCueId: string | null;
   onLoop: (id: string | null) => void;
-  onOpenSubs: () => void;
 }
 
 const gloss = (key: string, langs: string[]) => {
@@ -182,9 +181,6 @@ export const Transcript = memo(function Transcript(p: Props) {
           >
             ⇣ Авто
           </button>
-          <button onClick={p.onOpenSubs} className="h-8 rounded-lg bg-slate-900 px-2.5 text-xs font-bold text-white transition hover:bg-slate-700">
-            ⤒ .srt / .vtt
-          </button>
         </div>
       </header>
       {p.showTr && p.trCols.length > 0 && (
@@ -194,7 +190,7 @@ export const Transcript = memo(function Transcript(p: Props) {
         </div>
       )}
       <div ref={listRef} className="thin-scroll relative flex-1 overflow-y-auto px-2 py-2" onWheel={markUser} onTouchMove={markUser}>
-        {p.cues.length === 0 && <p className="p-8 text-center text-sm text-slate-400">Транскрипт пуст. Загрузите файл .srt или .vtt.</p>}
+        {p.cues.length === 0 && <p className="p-8 text-center text-sm text-slate-400">Транскрипт пуст.</p>}
         {p.cues.map((c, i) => {
           const chHere = p.chapters.filter((ch) => (i === 0 ? ch.time <= c.start : ch.time <= c.start && p.cues[i - 1].start < ch.time));
           const isActive = i === p.activeCue;

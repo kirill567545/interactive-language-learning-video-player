@@ -27,7 +27,6 @@ import { ResultsOverlay } from './components/ResultsOverlay';
 import { ResourceModal } from './components/Resources';
 import { Transcript } from './components/Transcript';
 import { ChaptersCard, ProgressCard, VocabCard } from './components/Sidebar';
-import { SubtitleManager } from './components/SubtitleManager';
 import { FeaturesSection, Footer, LessonHeader, StartOverlay } from './components/Page';
 
 /* Storage keys are versioned: bump `lesson` + `answers` whenever the built-in
@@ -39,7 +38,6 @@ import { FeaturesSection, Footer, LessonHeader, StartOverlay } from './component
    key, resurrecting a removed exercise. So saved lessons are ALSO sanitized. */
 const LS = {
   lesson: 'slovo-lesson-v6',
-  tracks: 'slovo-tracks-v1',
   settings: 'slovo-settings-v1',
   answers: 'slovo-answers-v6',
   stars: 'slovo-stars-v1',
@@ -99,7 +97,6 @@ export default function App() {
       ? reconcileLesson(sanitizeLesson(saved))
       : { chapters: DEFAULT_CHAPTERS, interactions: DEFAULT_INTERACTIONS };
   });
-  const [uploaded, setUploaded] = useState<Track[]>(() => loadJSON<Track[]>(LS.tracks) ?? []);
   const [settings, setSettingsState] = useState<Settings>(() => ({ ...DEFAULT_SETTINGS, ...(loadJSON<Partial<Settings>>(LS.settings) ?? {}) }));
   const setSettings = useCallback((fn: (s: Settings) => Settings) => setSettingsState(fn), []);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => {
@@ -115,7 +112,6 @@ export default function App() {
   const [activeQId, setActiveQId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ resource: ResourceId; highlight?: string } | null>(null);
   const [showResults, setShowResults] = useState(false);
-  const [subsOpen, setSubsOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [loopCueId, setLoopCueId] = useState<string | null>(null);
@@ -137,7 +133,6 @@ export default function App() {
     sessionStorage.removeItem('slovo-answers-v5');
   }, []);
   useEffect(() => saveJSON(LS.lesson, data), [data]);
-  useEffect(() => saveJSON(LS.tracks, uploaded), [uploaded]);
   useEffect(() => saveJSON(LS.settings, settings), [settings]);
   useEffect(() => saveJSON(LS.answers, answers, true), [answers]);
   useEffect(() => saveJSON(LS.stars, stars), [stars]);
@@ -150,7 +145,7 @@ export default function App() {
   }, []);
 
   /* ---------------- tracks ---------------- */
-  const tracks = useMemo(() => [...BUILTIN_TRACKS, ...uploaded], [uploaded]);
+  const tracks = BUILTIN_TRACKS;
   const mainTrack = tracks.find((t) => t.id === settings.mainTrackId) ?? tracks[0];
   const cues = useMemo(() => mainTrack.cues.map(timeWords), [mainTrack]);
   const trackOptions = useMemo(() => tracks.filter((t) => t.id !== mainTrack.id), [tracks, mainTrack]);
@@ -557,7 +552,7 @@ export default function App() {
   keyRef.current = (e: KeyboardEvent) => {
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
-    if (modal || subsOpen || activeQId || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (modal || activeQId || e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.code) {
       case 'Space':
       case 'KeyK':
@@ -610,29 +605,6 @@ export default function App() {
       setSettings((s) => ({ ...s, showTr: true, trIds: s.trIds.includes(id) ? s.trIds.filter((x) => x !== id) : [...s.trIds, id].slice(-2) })),
     [setSettings],
   );
-  const addTracks = (list: Track[], makeMain: boolean) => {
-    setUploaded((u) => [...u, ...list]);
-    const ru = makeMain ? list.find((t) => t.lang === 'ru') : undefined;
-    const others = list.filter((t) => t !== ru);
-    setSettings((s) => ({
-      ...s,
-      mainTrackId: ru ? ru.id : s.mainTrackId,
-      showTr: others.length ? true : s.showTr,
-      trIds: others.length ? Array.from(new Set([...others.map((t) => t.id), ...s.trIds])).slice(0, 2) : s.trIds,
-    }));
-    toast(`Загружено: ${list.map((t) => `${t.label} — ${t.cues.length} фраз`).join(', ')}`);
-  };
-  const deleteTrack = (id: string) => {
-    setUploaded((u) => u.filter((t) => t.id !== id));
-    setSettings((s) => ({ ...s, mainTrackId: s.mainTrackId === id ? 'ru' : s.mainTrackId, trIds: s.trIds.filter((x) => x !== id) }));
-  };
-  const updateTrack = (id: string, patch: Partial<Track>) => setUploaded((u) => u.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-  const setMainTrack = (id: string) => setSettings((s) => ({ ...s, mainTrackId: id, trIds: s.trIds.filter((x) => x !== id) }));
-  const openSubs = useCallback(() => {
-    setSubsOpen(true);
-    setMenu(null);
-  }, []);
-
   const speakerOf = useCallback((id?: string): SpeakerView | undefined => {
     if (!id) return undefined;
     const lower = id.toLowerCase();
@@ -646,12 +618,6 @@ export default function App() {
     const c = PALETTE[h % PALETTE.length];
     return { name: id, color: c, light: c, initial: id[0]?.toUpperCase() ?? '?' };
   }, []);
-  const speakerName = useCallback((id: string | undefined, lang: string) => {
-    if (!id) return undefined;
-    const sp = SPEAKERS[id];
-    return sp ? stripStress(sp.names[lang] ?? sp.names.en) : id;
-  }, []);
-
   const toggleStar = useCallback((id: string) => setStars((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])), []);
   const setShowTrTranscript = useCallback((v: boolean) => setSettings((s) => ({ ...s, showTrTranscript: v })), [setSettings]);
   const setAutoScroll = useCallback((v: boolean) => setSettings((s) => ({ ...s, autoScroll: v })), [setSettings]);
@@ -685,7 +651,6 @@ export default function App() {
           trackOptions={trackOptions}
           trIds={settings.trIds}
           toggleTr={toggleTr}
-          onOpenSubs={openSubs}
         />
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -782,7 +747,6 @@ export default function App() {
                       if (m.type === 'question') openQuestion(m);
                       else seek(Math.max(0, m.time - 0.3), { play: true });
                     },
-                    openSubs,
                   }}
                 />
               </div>
@@ -836,22 +800,6 @@ export default function App() {
                   }}
                 />
               )}
-              {subsOpen && (
-                <SubtitleManager
-                  duration={duration}
-                  tracks={tracks}
-                  mainTrackId={mainTrack.id}
-                  trIds={settings.trIds}
-                  onSetMain={setMainTrack}
-                  onToggleTr={toggleTr}
-                  onAdd={addTracks}
-                  onDelete={deleteTrack}
-                  onUpdate={updateTrack}
-                  speakerName={speakerName}
-                  toast={toast}
-                  onClose={() => setSubsOpen(false)}
-                />
-              )}
               {toastMsg && (
                 <div className="anim-fade-up pointer-events-none fixed left-1/2 top-20 z-[120] max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900/95 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-2xl ring-1 ring-white/10">
                   {toastMsg}
@@ -876,7 +824,6 @@ export default function App() {
                 onSeek={seekPlay}
                 loopCueId={loopCueId}
                 onLoop={toggleLoop}
-                onOpenSubs={openSubs}
               />
             </div>
           </div>
